@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 任务管理器</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #1e293b;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+  --primary: #3b82f6;
+  --primary-light: #dbeafe;
+  --success: #22c55e;
+  --success-light: #dcfce7;
+  --warning: #f59e0b;
+  --warning-light: #fef3c7;
+  --danger: #ef4444;
+  --danger-light: #fee2e2;
+  --urgent: #eab308;
+  --urgent-light: #fef9c3;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ===== Header ===== */
+.header {
+  background: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #60a5fa 100%);
+  color: white;
+  padding: 24px 32px;
+  box-shadow: 0 4px 12px rgba(59,130,246,0.25);
+}
+.header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header .subtitle {
+  font-size: 14px;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+.header .generated-at {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+.container { max-width: 1200px; margin: 0 auto; padding: 24px 32px; }
+
+/* ===== Tabs ===== */
+.tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 24px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.tab {
+  padding: 12px 24px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border: none;
+  background: transparent;
+  transition: all 0.2s;
+  border-bottom: 3px solid transparent;
+}
+.tab:hover { color: var(--primary); background: #f8fafc; }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--primary-light); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ===== Cards ===== */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.card-header {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ===== Stats Grid ===== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  text-align: center;
+  border-left: 4px solid var(--primary);
+}
+.stat-card.overdue { border-left-color: var(--danger); }
+.stat-card.urgent { border-left-color: var(--urgent); }
+.stat-card.safe { border-left-color: var(--success); }
+.stat-card.completed { border-left-color: #6366f1; }
+.stat-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text);
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* ===== Recommendation ===== */
+.recommendation {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border: 2px solid #93c5fd;
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.recommendation::before {
+  content: "🎯";
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 48px;
+  opacity: 0.3;
+}
+.rec-label {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--primary);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.rec-name {
+  font-size: 22px;
+  font-weight: 800;
+  color: #1e40af;
+}
+.rec-meta {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.rec-meta span {
+  font-size: 13px;
+  color: #475569;
+  background: white;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+.rec-urgent {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+/* ===== Table ===== */
+.table-wrapper {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  background: #f8fafc;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+td {
+  padding: 12px 14px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--border);
+}
+tr:hover td { background: #f8fafc; }
+tr.completed-row td { opacity: 0.65; }
+tr.completed-row .task-name { text-decoration: line-through; }
+
+/* Status badges */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge-overdue { background: var(--danger-light); color: #b91c1c; }
+.badge-urgent { background: var(--urgent-light); color: #92400e; }
+.badge-safe { background: var(--success-light); color: #166534; }
+.badge-completed { background: #e0e7ff; color: #3730a3; }
+
+.difficulty-hard { color: var(--danger); font-weight: 700; }
+.difficulty-medium { color: var(--warning); font-weight: 600; }
+.difficulty-easy { color: var(--success); font-weight: 600; }
+
+/* ===== Form ===== */
+.form-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+.form-grid input, .form-grid select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  background: white;
+  transition: border-color 0.2s;
+}
+.form-grid input:focus, .form-grid select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: #2563eb; }
+.btn-success { background: var(--success); color: white; }
+.btn-success:hover { background: #16a34a; }
+.btn-outline { background: white; color: var(--primary); border: 1px solid var(--primary); }
+.btn-outline:hover { background: var(--primary-light); }
+.btn-sm { padding: 6px 14px; font-size: 12px; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: #dc2626; }
+
+/* ===== File Upload ===== */
+.file-upload-area {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 16px;
+}
+.file-upload-area:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+.file-upload-area.drag-over {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+.file-label { color: var(--text-secondary); font-size: 13px; }
+
+/* ===== Modal ===== */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: white;
+  border-radius: var(--radius);
+  padding: 28px;
+  max-width: 440px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+.modal h3 { font-size: 18px; margin-bottom: 16px; }
+.modal input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 16px;
+  margin-bottom: 16px;
+}
+.modal .btn-group { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ===== Schedule Plan ===== */
+.plan-day {
+  border-left: 3px solid var(--border);
+  padding: 8px 16px;
+  margin-bottom: 12px;
+  transition: border-color 0.2s;
+}
+.plan-day:hover { border-left-color: var(--primary); }
+.plan-day.today { border-left-color: var(--primary); background: var(--primary-light); border-radius: 0 8px 8px 0; }
+.plan-date { font-weight: 700; font-size: 14px; }
+.plan-label { font-size: 12px; color: var(--text-secondary); }
+.plan-task { font-size: 13px; margin-top: 4px; color: var(--text-secondary); }
+.plan-hours { font-size: 12px; color: var(--primary); font-weight: 600; }
+
+/* ===== Progress Bar ===== */
+.progress-bar {
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), #818cf8);
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* ===== Export Section ===== */
+.export-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-secondary);
+}
+.empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+
+/* ===== Tooltip ===== */
+.risk-detail {
+  font-size: 11px;
+  color: var(--danger);
+  margin-top: 2px;
+  max-width: 200px;
+}
+
+@media (max-width: 768px) {
+  .container { padding: 16px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>  AI 任务管理器</h1>
+  <div class="subtitle">智能调度 · 动态调整 · 风险预警</div>
+  <div class="generated-at">报告生成时间: 2026-07-16 09:22</div>
+</div>
+
+<div class="container">
+
+<!-- ===== Tabs ===== -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('dashboard')">  仪表盘</button>
+  <button class="tab" onclick="switchTab('add')">  添加任务</button>
+  <button class="tab" onclick="switchTab('plan')">  日程计划</button>
+  <button class="tab" onclick="switchTab('export')">  导出</button>
+</div>
+
+<!-- ===== Dashboard ===== -->
+<div id="tab-dashboard" class="tab-panel active">
+
+  <!-- Stats -->
+  <div class="stats-grid" id="stats-grid"></div>
+
+  <!-- Progress -->
+  <div class="card" id="progress-card">
+    <div class="card-header">  完成进度</div>
+    <div id="progress-content"></div>
+  </div>
+
+  <!-- Recommendation -->
+  <div class="recommendation" id="rec-card" style="display:none">
+    <div class="rec-label">  今天最该先做的任务</div>
+    <div class="rec-name" id="rec-name"></div>
+    <div class="rec-meta" id="rec-meta"></div>
+  </div>
+
+  <!-- AI Insights -->
+  <div class="card" id="insights-card" style="display:none">
+    <div class="card-header" style="color:var(--primary)">  AI 洞察与建议</div>
+    <div id="insights-content"></div>
+  </div>
+
+  <!-- Task Table -->
+  <div class="card">
+    <div class="card-header">  任务完成顺序表</div>
+    <div class="table-wrapper">
+      <table id="task-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>任务名称</th>
+            <th>截止日期</th>
+            <th>状态</th>
+            <th>预计耗时</th>
+            <th>难度</th>
+            <th>实际耗时</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="task-tbody"></tbody>
+      </table>
+      <div class="empty-state" id="empty-state" style="display:none">
+        <div class="emoji">📋</div>
+        <p>还没有任务，去「添加任务」页面添加吧！</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Risk Warnings -->
+  <div class="card" id="risk-card" style="display:none">
+    <div class="card-header" style="color:var(--danger)">⚠️ 风险预警</div>
+    <div id="risk-content"></div>
+  </div>
+
+</div>
+
+<!-- ===== Add Task ===== -->
+<div id="tab-add" class="tab-panel">
+  <div class="card">
+    <div class="card-header">📝 手动添加任务</div>
+    <div class="form-grid">
+      <input type="text" id="input-name" placeholder="任务名称，如: 高等数学第三章作业">
+      <input type="date" id="input-deadline" placeholder="截止日期">
+      <input type="number" id="input-hours" placeholder="预计耗时(小时)" step="0.5" min="0.5">
+      <select id="input-difficulty">
+        <option value="中等">难度: 中等</option>
+        <option value="简单">简单</option>
+        <option value="困难">困难</option>
+      </select>
+      <button class="btn btn-primary" onclick="addTask()">  添加</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">  从文件导入</div>
+    <div class="file-upload-area" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div style="font-size:32px;margin-bottom:8px"> </div>
+      <div class="file-label">点击选择文件或拖拽 .txt 文件到此处</div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:4px">支持自由文本: "任务名称, 截止日期的描述, 预计耗时, 难度"</div>
+    </div>
+    <input type="file" id="file-input" accept=".txt,.csv" style="display:none" onchange="handleFileImport(event)">
+    <div id="file-parse-result" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- ===== Plan ===== -->
+<div id="tab-plan" class="tab-panel">
+  <div class="card">
+    <div class="card-header">  未来7天日程计划</div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:13px;color:var(--text-secondary)">每日可用时间: </label>
+      <input type="number" id="daily-hours-input" value="5" step="0.5" min="1" max="16"
+        style="width:70px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+      <span style="font-size:13px;color:var(--text-secondary)"> 小时</span>
+      <button class="btn btn-sm btn-outline" style="margin-left:8px" onclick="updatePlan()">重新计算</button>
+    </div>
+    <div id="plan-content"></div>
+  </div>
+</div>
+
+<!-- ===== Export ===== -->
+<div id="tab-export" class="tab-panel">
+  <div class="card">
+    <div class="card-header">  导出数据</div>
+    <p style="color:var(--text-secondary);margin-bottom:16px;font-size:14px">
+      将当前任务数据导出为不同格式。下次通过 WorkBuddy 打开时，使用 JSON 文件即可恢复所有数据。
+    </p>
+    <div class="export-bar">
+      <button class="btn btn-primary" onclick="exportJSON()">  导出 JSON 数据</button>
+      <button class="btn btn-success" onclick="exportCSV()">  导出 Excel (CSV)</button>
+      <button class="btn btn-outline" onclick="showJSONPreview()">  预览原始 JSON</button>
+    </div>
+    <pre id="json-preview" style="display:none;margin-top:16px;background:#f8fafc;padding:16px;border-radius:8px;font-size:12px;overflow:auto;max-height:400px"></pre>
+  </div>
+
+  <div class="card">
+    <div class="card-header">⚙️ 设置</div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <label style="font-size:14px">每日默认可用时间:</label>
+      <input type="number" id="settings-daily-hours" value="5" step="0.5" min="1" max="16"
+        style="width:80px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px">
+      <span style="font-size:14px">小时</span>
+      <button class="btn btn-sm btn-primary" onclick="saveSettings()">保存设置</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- ===== Complete Task Modal ===== -->
+<div class="modal-overlay" id="complete-modal">
+  <div class="modal">
+    <h3>✅ 完成任务</h3>
+    <p style="margin-bottom:12px;color:var(--text-secondary)" id="complete-task-name"></p>
+    <label style="font-size:13px;font-weight:600">实际耗时（小时）:</label>
+    <input type="number" id="complete-actual-hours" placeholder="请输入实际花费的小时数" step="0.5" min="0.5">
+    <p style="font-size:11px;color:var(--text-secondary);margin-top:-8px;margin-bottom:12px">
+      反馈实际耗时后，AI 将动态调整后续任务安排
+    </p>
+    <div class="btn-group">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-success" onclick="confirmComplete()"> 确认完成</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA LAYER =====
+const EMBEDDED = {"tasks": [{"id": "v501", "name": "完成计算方法上机实验报告", "deadline": "2026-07-26", "estimated_hours": 8.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v502", "name": "整理数学建模常用算法代码库", "deadline": "2026-08-13", "estimated_hours": 15.0, "difficulty": "困难", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v503", "name": "打扫宿舍卫生并整理书桌", "deadline": "2026-07-17", "estimated_hours": 2.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "临期"}, {"id": "v504", "name": "学习Tableau数据可视化工具", "deadline": "2026-08-08", "estimated_hours": 9.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v505", "name": "撰写暑期科研训练计划书", "deadline": "2026-08-01", "estimated_hours": 6.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v506", "name": "调试数学建模竞赛Latex模板", "deadline": "2026-07-21", "estimated_hours": 4.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v507", "name": "背诵考研数学公式手册", "deadline": "2026-08-18", "estimated_hours": 20.0, "difficulty": "困难", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v508", "name": "参加校园志愿者清扫活动", "deadline": "2026-07-24", "estimated_hours": 3.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v509", "name": "学习LaTeX Beamer制作演示文稿", "deadline": "2026-07-30", "estimated_hours": 6.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v510", "name": "完成复变函数习题集前30题", "deadline": "2026-08-05", "estimated_hours": 12.0, "difficulty": "困难", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v511", "name": "更新个人简历并投递实习岗位", "deadline": "2026-07-29", "estimated_hours": 4.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v512", "name": "阅读吴军《数学之美》全书", "deadline": "2026-08-22", "estimated_hours": 10.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v513", "name": "学习决策树与随机森林算法", "deadline": "2026-08-15", "estimated_hours": 14.0, "difficulty": "困难", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v514", "name": "给家人打电话问候", "deadline": "2026-07-18", "estimated_hours": 1.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "临期"}], "analysis": {"ordered_tasks": [{"id": "v503", "name": "打扫宿舍卫生并整理书桌", "deadline": "2026-07-17", "estimated_hours": 2.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "临期"}, {"id": "v514", "name": "给家人打电话问候", "deadline": "2026-07-18", "estimated_hours": 1.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "临期"}, {"id": "v506", "name": "调试数学建模竞赛Latex模板", "deadline": "2026-07-21", "estimated_hours": 4.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v508", "name": "参加校园志愿者清扫活动", "deadline": "2026-07-24", "estimated_hours": 3.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v501", "name": "完成计算方法上机实验报告", "deadline": "2026-07-26", "estimated_hours": 8.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v511", "name": "更新个人简历并投递实习岗位", "deadline": "2026-07-29", "estimated_hours": 4.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v509", "name": "学习LaTeX Beamer制作演示文稿", "deadline": "2026-07-30", "estimated_hours": 6.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v505", "name": "撰写暑期科研训练计划书", "deadline": "2026-08-01", "estimated_hours": 6.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v510", "name": "完成复变函数习题集前30题", "deadline": "2026-08-05", "estimated_hours": 12.0, "difficulty": "困难", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v504", "name": "学习Tableau数据可视化工具", "deadline": "2026-08-08", "estimated_hours": 9.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v502", "name": "整理数学建模常用算法代码库", "deadline": "2026-08-13", "estimated_hours": 15.0, "difficulty": "困难", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v513", "name": "学习决策树与随机森林算法", "deadline": "2026-08-15", "estimated_hours": 14.0, "difficulty": "困难", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v507", "name": "背诵考研数学公式手册", "deadline": "2026-08-18", "estimated_hours": 20.0, "difficulty": "困难", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}, {"id": "v512", "name": "阅读吴军《数学之美》全书", "deadline": "2026-08-22", "estimated_hours": 10.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}], "today_recommendation": {"id": "v503", "name": "打扫宿舍卫生并整理书桌", "deadline": "2026-07-17", "estimated_hours": 2.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "临期"}, "impossible_tasks": [], "overdue_tasks": [], "stats": {"total": 14, "completed": 0, "pending": 14, "overdue": 0, "urgent": 2, "safe": 12, "impossible": 0, "total_estimated_hours": 114.0, "total_actual_hours": 0, "completion_rate": 0.0}, "schedule_plan": [{"date": "2026-07-16", "weekday": "周四", "day_label": "今天", "tasks": [{"id": "v503", "name": "打扫宿舍卫生并整理书桌", "deadline": "2026-07-17", "estimated_hours": 2.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "临期"}, {"id": "v514", "name": "给家人打电话问候", "deadline": "2026-07-18", "estimated_hours": 1.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "临期"}], "total_hours": 3.0, "remaining_slots": 2.0}, {"date": "2026-07-17", "weekday": "周五", "day_label": "明天", "tasks": [{"id": "v506", "name": "调试数学建模竞赛Latex模板", "deadline": "2026-07-21", "estimated_hours": 4.0, "difficulty": "中等", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}], "total_hours": 4.0, "remaining_slots": 1.0}, {"date": "2026-07-18", "weekday": "周六", "day_label": "2天后", "tasks": [{"id": "v508", "name": "参加校园志愿者清扫活动", "deadline": "2026-07-24", "estimated_hours": 3.0, "difficulty": "简单", "status": "pending", "actual_hours": null, "created_at": "2026-07-16", "completed_at": null, "urgency": "充裕"}], "total_hours": 3.0, "remaining_slots": 2.0}, {"date": "2026-07-19", "weekday": "周日", "day_label": "3天后", "tasks": [], "total_hours": 0, "remaining_slots": 5.0}, {"date": "2026-07-20", "weekday": "周一", "day_label": "4天后", "tasks": [], "total_hours": 0, "remaining_slots": 5.0}, {"date": "2026-07-21", "weekday": "周二", "day_label": "5天后", "tasks": [], "total_hours": 0, "remaining_slots": 5.0}, {"date": "2026-07-22", "weekday": "周三", "day_label": "6天后", "tasks": [], "total_hours": 0, "remaining_slots": 5.0}], "ai_insights": ["⚡【临期提醒】今天(7/16)有2个临期任务：「打扫宿舍卫生并整理书桌」(7/17, 2h) 和「给家人打电话问候」(7/18, 1h)，都是轻松的生活类任务。", "📊【负载评估】14个任务共114小时。7/17-7/31密集期8个任务34h，负担较轻，可适当穿插清单1/2的遗留任务。", "🔥【核心瓶颈】「背诵考研数学公式手册」(20h, 8/18)是长期记忆型任务，不能突击，建议每天30分钟分散背诵。", "💡【技术栈互补】「LaTeX Beamer」(6h)和「调试LaTeX模板」(4h)同属LaTeX生态，可连续2-3天集中处理，学完即用。", "🧹【生活整理】「打扫宿舍」(2h) 和「给家人打电话」(1h) 可放在一天完成，当作学习间隙的放松。"]}, "settings": {"daily_available_hours": 5.0}, "generated_at": "2026-07-16 09:22"};
+let appData = JSON.parse(JSON.stringify(EMBEDDED)); // deep copy
+let currentTab = 'dashboard';
+let completingTaskId = null;
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+  // File drop zone
+  const dropZone = document.getElementById('drop-zone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) parseTextFile(file);
+  });
+  // Settings
+  document.getElementById('settings-daily-hours').value = appData.settings.daily_available_hours;
+  document.getElementById('daily-hours-input').value = appData.settings.daily_available_hours;
+});
+
+// ===== RENDER ALL =====
+function renderAll() {
+  renderStats();
+  renderProgress();
+  renderRecommendation();
+  renderInsights();
+  renderTable();
+  renderRiskWarnings();
+  renderPlan();
+}
+
+function getTasks() { return appData.tasks; }
+function getAnalysis() { return appData.analysis; }
+function getPendingTasks() { return getTasks().filter(t => t.status !== 'completed'); }
+
+// Urgency
+function getUrgency(task) {
+  if (task.status === 'completed') return 'completed';
+  const dl = new Date(task.deadline);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const delta = (dl - today) / (1000*60*60*24);
+  if (delta < 0) return 'overdue';
+  if (delta <= 2) return 'urgent';
+  return 'safe';
+}
+
+// ===== STATS =====
+function renderStats() {
+  const tasks = getTasks();
+  const total = tasks.length;
+  const completed = tasks.filter(t => t.status === 'completed').length;
+  const pending = total - completed;
+  let overdue = 0, urgent = 0, safe = 0;
+  tasks.filter(t => t.status !== 'completed').forEach(t => {
+    const u = getUrgency(t);
+    if (u === 'overdue') overdue++;
+    else if (u === 'urgent') urgent++;
+    else safe++;
+  });
+
+  const container = document.getElementById('stats-grid');
+  container.innerHTML = `
+    <div class="stat-card completed">
+      <div class="stat-value">${completed}</div><div class="stat-label">✅ 已完成</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">${pending}</div><div class="stat-label">⏳ 待完成</div>
+    </div>
+    <div class="stat-card overdue">
+      <div class="stat-value">${overdue}</div><div class="stat-label"> 逾期</div>
+    </div>
+    <div class="stat-card urgent">
+      <div class="stat-value">${urgent}</div><div class="stat-label"> 临期(≤2天)</div>
+    </div>
+    <div class="stat-card safe">
+      <div class="stat-value">${safe}</div><div class="stat-label"> 充裕</div>
+    </div>
+  `;
+}
+
+// ===== PROGRESS =====
+function renderProgress() {
+  const tasks = getTasks();
+  const total = tasks.length;
+  const completed = tasks.filter(t => t.status === 'completed').length;
+  const pct = total > 0 ? Math.round(completed / total * 100) : 0;
+  const estTotal = tasks.reduce((s, t) => s + (t.estimated_hours || 0), 0);
+  const actTotal = tasks.filter(t => t.status === 'completed').reduce((s, t) => s + (t.actual_hours || 0), 0);
+  document.getElementById('progress-content').innerHTML = `
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="progress-info">
+      <span>${completed}/${total} 已完成 (${pct}%)</span>
+      <span>预计总耗时: ${estTotal.toFixed(1)}h | 已用: ${actTotal.toFixed(1)}h</span>
+    </div>`;
+}
+
+// ===== RECOMMENDATION =====
+function renderRecommendation() {
+  const pending = getPendingTasks();
+  if (pending.length === 0) {
+    document.getElementById('rec-card').style.display = 'none';
+    return;
+  }
+  // Find first non-overdue pending task, then first overdue
+  let rec = pending.find(t => getUrgency(t) !== 'overdue') || pending[0];
+  document.getElementById('rec-card').style.display = 'block';
+  document.getElementById('rec-name').textContent = rec.name;
+
+  const urgency = getUrgency(rec);
+  let metaHTML = `
+    <span>  截止: ${rec.deadline}</span>
+    <span>  预计: ${rec.estimated_hours}h</span>
+    <span>  难度: ${rec.difficulty}</span>`;
+  if (urgency === 'urgent') {
+    metaHTML += `<span class="rec-urgent">⚠ 临期</span>`;
+  } else if (urgency === 'overdue') {
+    metaHTML += `<span class="rec-urgent">  已逾期</span>`;
+  }
+  document.getElementById('rec-meta').innerHTML = metaHTML;
+}
+
+// ===== AI INSIGHTS =====
+function renderInsights() {
+  const analysis = getAnalysis();
+  const insights = analysis?.ai_insights || [];
+  const container = document.getElementById('insights-card');
+  const content = document.getElementById('insights-content');
+
+  if (insights.length === 0) {
+    container.style.display = 'none';
+    return;
+  }
+
+  container.style.display = 'block';
+  content.innerHTML = insights.map(s => {
+    return `<div style="padding:8px 12px;margin-bottom:6px;background:#f0f9ff;border-left:3px solid var(--primary);border-radius:0 6px 6px 0;font-size:14px;line-height:1.6">${s}</div>`;
+  }).join('');
+}
+
+// ===== TABLE =====
+function renderTable() {
+  const tasks = getTasks();
+  const tbody = document.getElementById('task-tbody');
+  const empty = document.getElementById('empty-state');
+
+  if (tasks.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    document.querySelector('#task-table thead').style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  document.querySelector('#task-table thead').style.display = '';
+
+  // Sort: overdue first, then by deadline
+  const sorted = [...tasks].sort((a, b) => {
+    const ua = getUrgency(a), ub = getUrgency(b);
+    const order = { overdue: 0, urgent: 1, safe: 2, completed: 3 };
+    const oa = order[ua] ?? 4, ob = order[ub] ?? 4;
+    if (oa !== ob) return oa - ob;
+    return a.deadline.localeCompare(b.deadline);
+  });
+
+  tbody.innerHTML = sorted.map((t, i) => {
+    const urgency = getUrgency(t);
+    const isCompleted = t.status === 'completed';
+    let badgeHTML = '';
+    if (isCompleted) badgeHTML = '<span class="badge badge-completed">✅ 已完成</span>';
+    else if (urgency === 'overdue') badgeHTML = '<span class="badge badge-overdue"> 逾期</span>';
+    else if (urgency === 'urgent') badgeHTML = '<span class="badge badge-urgent"> 临期</span>';
+    else badgeHTML = '<span class="badge badge-safe"> 充裕</span>';
+
+    const diffClass = t.difficulty === '困难' ? 'difficulty-hard' : t.difficulty === '中等' ? 'difficulty-medium' : 'difficulty-easy';
+    const actualDisplay = t.actual_hours ? `${t.actual_hours}h` : '-';
+
+    return `
+    <tr class="${isCompleted ? 'completed-row' : ''}">
+      <td>${i + 1}</td>
+      <td class="task-name">${t.name}</td>
+      <td>${t.deadline}</td>
+      <td>${badgeHTML}</td>
+      <td>${t.estimated_hours}h</td>
+      <td class="${diffClass}">${t.difficulty}</td>
+      <td>${actualDisplay}</td>
+      <td>
+        ${!isCompleted
+          ? `<button class="btn btn-sm btn-success" onclick="openCompleteModal('${t.id}','${escapeHTML(t.name)}',${t.estimated_hours})">✅ 完成</button>`
+          : `<span style="font-size:12px;color:var(--text-secondary)">${t.completed_at || ''}</span>`
+        }
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function escapeHTML(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+// ===== RISK WARNINGS =====
+function renderRiskWarnings() {
+  const container = document.getElementById('risk-card');
+  const content = document.getElementById('risk-content');
+
+  // Simple impossibility check
+  const dailyHours = appData.settings.daily_available_hours;
+  const pending = getPendingTasks().filter(t => getUrgency(t) !== 'overdue');
+  let cumulative = 0;
+  const risky = [];
+
+  pending.sort((a, b) => a.deadline.localeCompare(b.deadline));
+  pending.forEach(t => {
+    const dl = new Date(t.deadline);
+    const today = new Date(); today.setHours(0,0,0,0);
+    const daysLeft = Math.max(1, (dl - today) / (1000*60*60*24));
+    const availableTime = daysLeft * dailyHours;
+    if ((cumulative + t.estimated_hours) > availableTime) {
+      risky.push({
+        ...t,
+        available: availableTime.toFixed(1),
+        needed: (cumulative + t.estimated_hours).toFixed(1),
+      });
+    }
+    cumulative += t.estimated_hours;
+  });
+
+  const overdueList = getPendingTasks().filter(t => getUrgency(t) === 'overdue');
+
+  if (risky.length === 0 && overdueList.length === 0) {
+    container.style.display = 'none';
+    return;
+  }
+
+  container.style.display = 'block';
+  let html = '';
+
+  if (overdueList.length > 0) {
+    html += `<p style="font-weight:700;color:var(--danger);margin-bottom:8px">  逾期任务 (${overdueList.length}):</p>`;
+    overdueList.forEach(t => {
+      const dl = new Date(t.deadline);
+      const today = new Date(); today.setHours(0,0,0,0);
+      const daysOverdue = Math.floor((today - dl) / (1000*60*60*24));
+      html += `<p style="margin-left:12px;font-size:13px;margin-bottom:4px">  <b>${t.name}</b> — 截止 ${t.deadline}，已逾期 ${daysOverdue} 天 | 预计 ${t.estimated_hours}h | ${t.difficulty}</p>`;
+    });
+  }
+
+  if (risky.length > 0) {
+    html += `<p style="font-weight:700;color:var(--danger);margin-bottom:8px;margin-top:12px">⚠️ 按当前进度可能无法完成 (${risky.length}):</p>`;
+    risky.forEach(t => {
+      html += `<p style="margin-left:12px;font-size:13px;margin-bottom:4px">
+        🔴 <b>${t.name}</b> — 截止 ${t.deadline}，剩余可用 ${t.available}h，需要累计 ${t.needed}h | 建议: 提高优先级或拆分任务
+      </p>`;
+    });
+  }
+
+  content.innerHTML = html;
+}
+
+// ===== PLAN =====
+function renderPlan() {
+  const dailyHours = parseFloat(document.getElementById('daily-hours-input').value) || appData.settings.daily_available_hours;
+  const pending = getPendingTasks().filter(t => getUrgency(t) !== 'overdue');
+  const sorted = [...pending].sort((a, b) => a.deadline.localeCompare(b.deadline));
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const weekdays = ['周日','周一','周二','周三','周四','周五','周六'];
+  let html = '';
+  let idx = 0;
+
+  for (let d = 0; d < 7; d++) {
+    const day = new Date(today);
+    day.setDate(day.getDate() + d);
+    const dateStr = day.toISOString().slice(0, 10);
+    const isToday = d === 0;
+
+    let dayTasks = [];
+    let remaining = dailyHours;
+    while (idx < sorted.length && remaining > 0) {
+      const t = sorted[idx];
+      const dl = new Date(t.deadline);
+      if (dl < day) { idx++; continue; }
+      if (t.estimated_hours <= remaining) {
+        dayTasks.push(t);
+        remaining -= t.estimated_hours;
+        idx++;
+      } else {
+        break;
+      }
+    }
+
+    const label = isToday ? '今天' : (d === 1 ? '明天' : `D+${d}`);
+    html += `<div class="plan-day ${isToday ? 'today' : ''}">
+      <span class="plan-date">${dateStr} ${weekdays[day.getDay()]} </span>
+      <span class="plan-label">${label}</span>
+      <span class="plan-hours"> | 计划任务: ${(dailyHours - remaining).toFixed(1)}h / 空闲: ${remaining.toFixed(1)}h</span>`;
+    if (dayTasks.length === 0) {
+      html += `<div class="plan-task">暂无安排，可以休息或做逾期任务</div>`;
+    } else {
+      dayTasks.forEach(t => {
+        html += `<div class="plan-task">  ${t.name} — ${t.estimated_hours}h, ${t.difficulty}</div>`;
+      });
+    }
+    html += `</div>`;
+  }
+
+  // Overdue tasks reminder
+  const overdue = getPendingTasks().filter(t => getUrgency(t) === 'overdue');
+  if (overdue.length > 0) {
+    html += `<div style="margin-top:16px;padding:12px;background:var(--danger-light);border-radius:8px">
+      <b style="color:#b91c1c">  逾期任务提醒:</b>`;
+    overdue.forEach(t => {
+      html += `<div style="font-size:13px;margin-top:4px;color:#b91c1c">  ${t.name} (${t.estimated_hours}h)</div>`;
+    });
+    html += `</div>`;
+  }
+
+  document.getElementById('plan-content').innerHTML = html;
+}
+
+function updatePlan() {
+  const val = parseFloat(document.getElementById('daily-hours-input').value);
+  if (val > 0) {
+    appData.settings.daily_available_hours = val;
+    document.getElementById('settings-daily-hours').value = val;
+    renderPlan();
+    renderRiskWarnings();
+  }
+}
+
+// ===== ADD TASK =====
+function addTask() {
+  const name = document.getElementById('input-name').value.trim();
+  const deadline = document.getElementById('input-deadline').value;
+  const hours = parseFloat(document.getElementById('input-hours').value);
+  const difficulty = document.getElementById('input-difficulty').value;
+
+  if (!name) { alert('请输入任务名称'); return; }
+  if (!deadline) { alert('请选择截止日期'); return; }
+  if (!hours || hours <= 0) { alert('请输入有效的预计耗时'); return; }
+
+  const task = {
+    id: 't' + Date.now().toString(36),
+    name,
+    deadline,
+    estimated_hours: hours,
+    difficulty,
+    status: 'pending',
+    actual_hours: null,
+    created_at: new Date().toISOString().slice(0, 10),
+    completed_at: null,
+  };
+
+  appData.tasks.push(task);
+  renderAll();
+
+  // Clear form
+  document.getElementById('input-name').value = '';
+  document.getElementById('input-deadline').value = '';
+  document.getElementById('input-hours').value = '';
+
+  flashMessage('✅ 任务已添加: ' + name);
+}
+
+// ===== FILE IMPORT =====
+function handleFileImport(event) {
+  const file = event.target.files[0];
+  if (file) parseTextFile(file);
+  event.target.value = '';
+}
+
+async function parseTextFile(file) {
+  const text = await file.text();
+  const lines = text.split('\n').filter(l => l.trim());
+  const result = document.getElementById('file-parse-result');
+
+  let parsed = 0;
+  const newTasks = [];
+
+  for (const line of lines) {
+    // Try to extract: name, deadline, hours, difficulty
+    // Format: anything separated by comma, Chinese comma, tab
+    const parts = line.split(/[,，\t]+/).map(p => p.trim());
+
+    let name = parts[0] || line;
+    let deadline = '';
+    let hours = 0;
+    let difficulty = '中等';
+
+    // Try to find date pattern
+    const dateMatch = line.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})|(\d{1,2}月\d{1,2}[日号])|(下周[一二三四五六日天])|(本周[一二三四五六日天])|(明天)|(后天)|(\d+天后)/);
+    if (dateMatch) {
+      deadline = parseDateFromText(dateMatch[0]);
+      // Remove date from name
+      name = name.replace(dateMatch[0], '').replace(/截止|ddl|deadline/gi, '').trim();
+    }
+
+    // Try to find hours
+    const hoursMatch = line.match(/(\d+(?:\.\d+)?)\s*(?:小时|h|H)/);
+    if (hoursMatch) {
+      hours = parseFloat(hoursMatch[1]);
+      name = name.replace(hoursMatch[0], '').trim();
+    }
+
+    // Try to find difficulty
+    const diffMatch = line.match(/(简单|中等|困难|容易|一般|高难度|难)/);
+    if (diffMatch) {
+      const d = diffMatch[1];
+      difficulty = d === '容易' || d === '简单' ? '简单' : d === '难' || d === '高难度' ? '困难' : '中等';
+      name = name.replace(diffMatch[0], '').trim();
+    }
+
+    // Clean name
+    name = name.replace(/^[,，\s]+|[,，\s]+$/g, '').replace(/[，,。；;：:\s]+$/, '');
+
+    if (deadline && hours > 0) {
+      newTasks.push({
+        id: 't' + Date.now().toString(36) + parsed,
+        name: name || line.trim(),
+        deadline,
+        estimated_hours: hours,
+        difficulty,
+        status: 'pending',
+        actual_hours: null,
+        created_at: new Date().toISOString().slice(0, 10),
+        completed_at: null,
+      });
+      parsed++;
+    }
+  }
+
+  if (parsed > 0) {
+    appData.tasks.push(...newTasks);
+    renderAll();
+    result.innerHTML = `<div style="color:#166534;background:#dcfce7;padding:12px;border-radius:8px">✅ 成功解析并导入 ${parsed} 个任务</div>`;
+  } else {
+    result.innerHTML = `<div style="color:#b91c1c;background:#fecaca;padding:12px;border-radius:8px">❌ 未能解析出有效任务。请确保每行包含日期和预计耗时信息。<br>格式示例: 数学作业, 2026-07-20, 3小时, 困难</div>`;
+  }
+}
+
+function parseDateFromText(text) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  // YYYY-MM-DD or YYYY/MM/DD
+  let m = text.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  // MM月DD日
+  m = text.match(/(\d{1,2})月(\d{1,2})[日号]/);
+  if (m) return `${today.getFullYear()}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+  // 下周X
+  const ndMap = {一:1,二:2,三:3,四:4,五:5,六:6,日:0,天:0};
+  m = text.match(/下周([一二三四五六日天])/);
+  if (m) {
+    const target = ndMap[m[1]];
+    const todayDay = today.getDay();
+    const delta = (target - todayDay + 7) % 7;
+    const d = new Date(today); d.setDate(d.getDate() + delta + 7);
+    return d.toISOString().slice(0,10);
+  }
+  // 本周X
+  m = text.match(/本周([一二三四五六日天])/);
+  if (m) {
+    const target = ndMap[m[1]];
+    const todayDay = today.getDay();
+    const delta = (target - todayDay + 7) % 7;
+    const d = new Date(today); d.setDate(d.getDate() + delta);
+    return d.toISOString().slice(0,10);
+  }
+  // 明天
+  if (/明天/.test(text)) {
+    const d = new Date(today); d.setDate(d.getDate()+1); return d.toISOString().slice(0,10);
+  }
+  // 后天
+  if (/后天/.test(text)) {
+    const d = new Date(today); d.setDate(d.getDate()+2); return d.toISOString().slice(0,10);
+  }
+  // N天后
+  m = text.match(/(\d+)天后/);
+  if (m) {
+    const d = new Date(today); d.setDate(d.getDate()+parseInt(m[1])); return d.toISOString().slice(0,10);
+  }
+  // 今天
+  return today.toISOString().slice(0,10);
+}
+
+// ===== COMPLETE TASK =====
+function openCompleteModal(taskId, taskName, estimatedHours) {
+  completingTaskId = taskId;
+  document.getElementById('complete-task-name').textContent = `任务: ${taskName}`;
+  document.getElementById('complete-actual-hours').value = estimatedHours;
+  document.getElementById('complete-actual-hours').placeholder = `预计 ${estimatedHours}h，请输入实际耗时`;
+  document.getElementById('complete-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('complete-modal').classList.remove('open');
+  completingTaskId = null;
+}
+
+function confirmComplete() {
+  const actualHours = parseFloat(document.getElementById('complete-actual-hours').value);
+  if (!actualHours || actualHours <= 0) {
+    alert('请输入有效的实际耗时');
+    return;
+  }
+
+  const task = appData.tasks.find(t => t.id === completingTaskId);
+  if (task) {
+    task.status = 'completed';
+    task.actual_hours = actualHours;
+    task.completed_at = new Date().toISOString().slice(0, 10);
+  }
+
+  closeModal();
+  renderAll();
+  flashMessage(`✅ 任务已完成！实际耗时 ${actualHours}h，AI 已动态调整后续安排。`);
+}
+
+// ===== EXPORT =====
+function exportJSON() {
+  const data = {
+    tasks: appData.tasks,
+    settings: appData.settings,
+  };
+  download(JSON.stringify(data, null, 2), 'tasks.json', 'application/json');
+}
+
+function exportCSV() {
+  let csv = '\uFEFF任务名称,截止日期,预计耗时(小时),难度,状态,实际耗时(小时),创建日期,完成日期\n';
+  appData.tasks.forEach(t => {
+    csv += `${t.name},${t.deadline},${t.estimated_hours},${t.difficulty},${t.status},${t.actual_hours || ''},${t.created_at || ''},${t.completed_at || ''}\n`;
+  });
+  download(csv, 'tasks_backup.csv', 'text/csv');
+}
+
+function showJSONPreview() {
+  const pre = document.getElementById('json-preview');
+  if (pre.style.display === 'none') {
+    pre.style.display = 'block';
+    pre.textContent = JSON.stringify({ tasks: appData.tasks, settings: appData.settings }, null, 2);
+  } else {
+    pre.style.display = 'none';
+  }
+}
+
+function download(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ===== SETTINGS =====
+function saveSettings() {
+  const hours = parseFloat(document.getElementById('settings-daily-hours').value);
+  if (hours > 0) {
+    appData.settings.daily_available_hours = hours;
+    document.getElementById('daily-hours-input').value = hours;
+    flashMessage('⚙️ 设置已保存');
+    renderRiskWarnings();
+    renderPlan();
+  }
+}
+
+// ===== TABS =====
+function switchTab(name) {
+  currentTab = name;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.tab:nth-child(${{dashboard:1,add:2,plan:3,export:4}[name]})`).classList.add('active');
+  document.getElementById(`tab-${name}`).classList.add('active');
+  if (name === 'plan') renderPlan();
+}
+
+// ===== FLASH MESSAGE =====
+function flashMessage(msg) {
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;top:20px;right:20px;background:#1e293b;color:white;padding:12px 20px;border-radius:8px;font-size:14px;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,0.2);animation:fadeIn 0.3s ease';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 2500);
+}
+</script>
+
+<style>
+@keyframes fadeIn { from { opacity:0;transform:translateY(-10px); } to { opacity:1;transform:translateY(0); } }
+</style>
+</body>
+</html>

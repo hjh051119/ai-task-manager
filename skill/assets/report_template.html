@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 任务管理器 v2</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #1e293b;
+  --text-secondary: #64748b;
+  --border: #e2e8f0;
+  --primary: #3b82f6;
+  --primary-light: #dbeafe;
+  --success: #22c55e;
+  --success-light: #dcfce7;
+  --warning: #f59e0b;
+  --warning-light: #fef3c7;
+  --danger: #ef4444;
+  --danger-light: #fee2e2;
+  --urgent: #eab308;
+  --urgent-light: #fef9c3;
+  --purple: #8b5cf6;
+  --purple-light: #ede9fe;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ===== Header ===== */
+.header {
+  background: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #8b5cf6 100%);
+  color: white;
+  padding: 24px 32px;
+  box-shadow: 0 4px 12px rgba(59,130,246,0.25);
+}
+.header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header .subtitle {
+  font-size: 14px;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+.header .version-tag {
+  font-size: 11px;
+  background: rgba(255,255,255,0.2);
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: 8px;
+}
+.header .generated-at {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+.container { max-width: 1300px; margin: 0 auto; padding: 24px 32px; }
+
+/* ===== Tabs ===== */
+.tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 24px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+.tab {
+  padding: 12px 20px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border: none;
+  background: transparent;
+  transition: all 0.2s;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--primary); background: #f8fafc; }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--primary-light); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ===== Cards ===== */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.card-header {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ===== Stats Grid ===== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  text-align: center;
+  border-left: 4px solid var(--primary);
+}
+.stat-card.overdue { border-left-color: var(--danger); }
+.stat-card.urgent { border-left-color: var(--urgent); }
+.stat-card.safe { border-left-color: var(--success); }
+.stat-card.completed { border-left-color: #6366f1; }
+.stat-card.critical { border-left-color: var(--purple); }
+.stat-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text);
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* ===== Recommendation ===== */
+.recommendation {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border: 2px solid #93c5fd;
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.recommendation::before {
+  content: "\1F3AF";
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 48px;
+  opacity: 0.3;
+}
+.rec-label {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--primary);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.rec-name {
+  font-size: 22px;
+  font-weight: 800;
+  color: #1e40af;
+}
+.rec-meta {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.rec-meta span {
+  font-size: 13px;
+  color: #475569;
+  background: white;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+.rec-urgent {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+/* ===== Table ===== */
+.table-wrapper {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  background: #f8fafc;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+td {
+  padding: 12px 14px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--border);
+}
+tr:hover td { background: #f8fafc; }
+tr.completed-row td { opacity: 0.65; }
+tr.completed-row .task-name { text-decoration: line-through; }
+tr.critical-row td { background: #fef2f2; }
+
+/* Status badges */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.badge-blocked { background: var(--purple-light); color: #6d28d9; }
+.badge-overdue { background: var(--danger-light); color: #b91c1c; }
+.badge-urgent { background: var(--urgent-light); color: #92400e; }
+.badge-safe { background: var(--success-light); color: #166534; }
+.badge-completed { background: #e0e7ff; color: #3730a3; }
+.badge-critical { background: var(--danger-light); color: #b91c1c; font-size: 10px; margin-left: 4px; }
+
+.difficulty-hard { color: var(--danger); font-weight: 700; }
+.difficulty-medium { color: var(--warning); font-weight: 600; }
+.difficulty-easy { color: var(--success); font-weight: 600; }
+
+/* ===== Form ===== */
+.form-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+.form-grid input, .form-grid select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  background: white;
+  transition: border-color 0.2s;
+}
+.form-grid input:focus, .form-grid select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: #2563eb; }
+.btn-success { background: var(--success); color: white; }
+.btn-success:hover { background: #16a34a; }
+.btn-outline { background: white; color: var(--primary); border: 1px solid var(--primary); }
+.btn-outline:hover { background: var(--primary-light); }
+.btn-sm { padding: 6px 14px; font-size: 12px; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: #dc2626; }
+.btn-purple { background: var(--purple); color: white; }
+.btn-purple:hover { background: #7c3aed; }
+
+/* ===== File Upload ===== */
+.file-upload-area {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 16px;
+}
+.file-upload-area:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+.file-upload-area.drag-over {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+.file-label { color: var(--text-secondary); font-size: 13px; }
+
+/* ===== Modal ===== */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: white;
+  border-radius: var(--radius);
+  padding: 28px;
+  max-width: 440px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+.modal h3 { font-size: 18px; margin-bottom: 16px; }
+.modal input, .modal select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 16px;
+  margin-bottom: 16px;
+}
+.modal .btn-group { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ===== Schedule Plan ===== */
+.plan-day {
+  border-left: 3px solid var(--border);
+  padding: 8px 16px;
+  margin-bottom: 12px;
+  transition: border-color 0.2s;
+}
+.plan-day:hover { border-left-color: var(--primary); }
+.plan-day.today { border-left-color: var(--primary); background: var(--primary-light); border-radius: 0 8px 8px 0; }
+.plan-date { font-weight: 700; font-size: 14px; }
+.plan-label { font-size: 12px; color: var(--text-secondary); }
+.plan-task { font-size: 13px; margin-top: 4px; color: var(--text-secondary); }
+.plan-hours { font-size: 12px; color: var(--primary); font-weight: 600; }
+.plan-block {
+  font-size: 11px;
+  color: var(--purple);
+  background: var(--purple-light);
+  padding: 2px 8px;
+  border-radius: 4px;
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+}
+
+/* ===== Progress Bar ===== */
+.progress-bar {
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), #818cf8);
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* ===== Export Section ===== */
+.export-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-secondary);
+}
+.empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+
+/* ===== Risk ===== */
+.risk-detail {
+  font-size: 11px;
+  color: var(--danger);
+  margin-top: 2px;
+  max-width: 200px;
+}
+
+/* ===== Gantt Chart ===== */
+.gantt-container {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 600px;
+  position: relative;
+}
+.gantt-svg {
+  min-width: 100%;
+}
+.gantt-legend {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.gantt-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.gantt-legend-swatch {
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* ===== Weekly Calendar ===== */
+.weekly-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.weekly-day {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 12px 10px;
+  border: 2px solid var(--border);
+  transition: border-color 0.2s;
+}
+.weekly-day:hover { border-color: var(--primary); }
+.weekly-day.today { border-color: var(--primary); background: var(--primary-light); }
+.weekly-day-name {
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.weekly-day input[type="number"] {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: center;
+}
+.weekly-day label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  display: block;
+  text-align: center;
+  margin-bottom: 4px;
+}
+.block-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.block-row input {
+  width: 60px !important;
+  font-size: 11px !important;
+  padding: 4px 6px !important;
+}
+.block-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--purple-light);
+  color: var(--purple);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  margin: 2px;
+}
+.block-chip .remove-block {
+  cursor: pointer;
+  font-weight: 700;
+  margin-left: 2px;
+}
+
+/* ===== Dependency Selector ===== */
+.dep-select-container {
+  position: relative;
+}
+.dep-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  z-index: 50;
+  max-height: 200px;
+  overflow-y: auto;
+  display: none;
+}
+.dep-dropdown.open { display: block; }
+.dep-option {
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dep-option:hover { background: var(--primary-light); }
+.dep-option.selected { background: #dbeafe; font-weight: 600; }
+.dep-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.dep-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ede9fe;
+  color: #6d28d9;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.dep-tag .remove-dep {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .container { padding: 16px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .weekly-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>  AI 任务管理器<span class="version-tag">v2</span></h1>
+  <div class="subtitle">智能调度 · 依赖管理 · 甘特图 · 日历集成</div>
+  <div class="generated-at">报告生成时间: __GENERATED_AT__</div>
+</div>
+
+<div class="container">
+
+<!-- ===== Tabs ===== -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('dashboard')">  仪表盘</button>
+  <button class="tab" onclick="switchTab('gantt')">  甘特图</button>
+  <button class="tab" onclick="switchTab('add')">  添加任务</button>
+  <button class="tab" onclick="switchTab('plan')">  日程计划</button>
+  <button class="tab" onclick="switchTab('weekly')">  周视图</button>
+  <button class="tab" onclick="switchTab('export')">  导出</button>
+</div>
+
+<!-- ===== Dashboard ===== -->
+<div id="tab-dashboard" class="tab-panel active">
+
+  <div class="stats-grid" id="stats-grid"></div>
+
+  <div class="card" id="progress-card">
+    <div class="card-header">  完成进度</div>
+    <div id="progress-content"></div>
+  </div>
+
+  <div class="recommendation" id="rec-card" style="display:none">
+    <div class="rec-label">  今天最该先做的任务</div>
+    <div class="rec-name" id="rec-name"></div>
+    <div class="rec-meta" id="rec-meta"></div>
+  </div>
+
+  <div class="card" id="critical-path-card" style="display:none">
+    <div class="card-header" style="color:var(--danger)">  关键路径分析</div>
+    <div id="critical-path-content"></div>
+  </div>
+
+  <div class="card" id="insights-card" style="display:none">
+    <div class="card-header" style="color:var(--primary)">  AI 洞察与建议</div>
+    <div id="insights-content"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">  任务完成顺序表</div>
+    <div class="table-wrapper">
+      <table id="task-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>任务名称</th>
+            <th>截止日期</th>
+            <th>状态</th>
+            <th>预计耗时</th>
+            <th>难度</th>
+            <th>依赖</th>
+            <th>实际耗时</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="task-tbody"></tbody>
+      </table>
+      <div class="empty-state" id="empty-state" style="display:none">
+        <div class="emoji"></div>
+        <p>还没有任务，去「添加任务」页面添加吧！</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="risk-card" style="display:none">
+    <div class="card-header" style="color:var(--danger)">  风险预警</div>
+    <div id="risk-content"></div>
+  </div>
+
+</div>
+
+<!-- ===== Gantt Chart ===== -->
+<div id="tab-gantt" class="tab-panel">
+  <div class="card">
+    <div class="card-header">  任务甘特图</div>
+    <div class="gantt-legend">
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:#ef4444"></div> 逾期 / 关键路径</div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:#f59e0b"></div> 临期</div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:#3b82f6"></div> 正常</div>
+      <div class="gantt-legend-item"><div class="gantt-legend-swatch" style="background:#22c55e"></div> 已完成</div>
+      <div class="gantt-legend-item"><span style="color:#ef4444;font-size:16px">--></span> 依赖关系</div>
+    </div>
+    <div class="gantt-container" id="gantt-container">
+      <div class="empty-state"><div class="emoji"></div><p>暂无待完成任务，无法生成甘特图</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Add Task ===== -->
+<div id="tab-add" class="tab-panel">
+  <div class="card">
+    <div class="card-header">  手动添加任务</div>
+    <div class="form-grid">
+      <input type="text" id="input-name" placeholder="任务名称，如: 高等数学第三章作业">
+      <input type="date" id="input-deadline" placeholder="截止日期">
+      <input type="number" id="input-hours" placeholder="预计耗时(h)" step="0.5" min="0.5">
+      <select id="input-difficulty">
+        <option value="中等">难度: 中等</option>
+        <option value="简单">简单</option>
+        <option value="困难">困难</option>
+      </select>
+      <div class="dep-select-container">
+        <button class="btn btn-outline btn-sm" id="dep-select-btn" onclick="toggleDepDropdown()" style="width:100%">
+           依赖任务...
+        </button>
+        <div class="dep-dropdown" id="dep-dropdown"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addTask()">  添加</button>
+    </div>
+    <div class="dep-tags" id="dep-tags-display"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">  从文件导入</div>
+    <div class="file-upload-area" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div style="font-size:32px;margin-bottom:8px"></div>
+      <div class="file-label">点击选择文件或拖拽 .txt 文件到此处</div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:4px">
+        支持: "任务名称, 截止日期, 预计耗时, 难度, 依赖:task_name"<br>
+        支持: "depends_on: task_id" 标记依赖
+      </div>
+    </div>
+    <input type="file" id="file-input" accept=".txt,.csv" style="display:none" onchange="handleFileImport(event)">
+    <div id="file-parse-result" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- ===== Plan ===== -->
+<div id="tab-plan" class="tab-panel">
+  <div class="card">
+    <div class="card-header">  未来7天日程计划</div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:13px;color:var(--text-secondary)">默认每日可用时间: </label>
+      <input type="number" id="daily-hours-input" value="5" step="0.5" min="1" max="16"
+        style="width:70px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+      <span style="font-size:13px;color:var(--text-secondary)"> 小时</span>
+      <button class="btn btn-sm btn-outline" style="margin-left:8px" onclick="updatePlan()">重新计算</button>
+      <span style="font-size:11px;color:var(--text-secondary);margin-left:12px">* 若设定了周视图，则按周视图计算</span>
+    </div>
+    <div id="plan-content"></div>
+  </div>
+</div>
+
+<!-- ===== Weekly Calendar ===== -->
+<div id="tab-weekly" class="tab-panel">
+  <div class="card">
+    <div class="card-header">  周视图日历设置</div>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">
+      为每周每一天单独设置可用时间，并可标记固定时段（课程、社团等）。设置后将覆盖默认的"每日可用时间"。
+    </p>
+    <div class="weekly-grid" id="weekly-grid"></div>
+    <div style="margin-top:16px;display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="saveWeeklySettings()">  保存周视图设置</button>
+      <button class="btn btn-outline" onclick="resetWeeklySettings()">  恢复默认</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">  固定时间段模板</div>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">
+      快速添加常见固定时段（如"周一到周五 8:00-12:00 上课"）
+    </p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+      <select id="template-days" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+        <option value="all-weekdays">周一至周五</option>
+        <option value="all">每天</option>
+        <option value="周一">周一</option><option value="周二">周二</option><option value="周三">周三</option>
+        <option value="周四">周四</option><option value="周五">周五</option><option value="周六">周六</option><option value="周日">周日</option>
+      </select>
+      <input type="text" id="template-name" placeholder="活动名称(如:上课)" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;width:150px">
+      <input type="time" id="template-start" value="08:00" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+      <span>~</span>
+      <input type="time" id="template-end" value="12:00" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+      <button class="btn btn-sm btn-purple" onclick="applyTemplate()">应用模板</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Export ===== -->
+<div id="tab-export" class="tab-panel">
+  <div class="card">
+    <div class="card-header">  导出数据</div>
+    <p style="color:var(--text-secondary);margin-bottom:16px;font-size:14px">
+      将当前任务数据导出为不同格式。下次通过 WorkBuddy 打开时，使用 JSON 文件即可恢复所有数据。
+    </p>
+    <div class="export-bar">
+      <button class="btn btn-primary" onclick="exportJSON()">  导出 JSON 数据</button>
+      <button class="btn btn-success" onclick="exportCSV()">  导出 Excel (CSV)</button>
+      <button class="btn btn-purple" onclick="exportICS()">  导出日历 (.ics)</button>
+      <button class="btn btn-outline" onclick="showJSONPreview()">  预览原始 JSON</button>
+    </div>
+    <pre id="json-preview" style="display:none;margin-top:16px;background:#f8fafc;padding:16px;border-radius:8px;font-size:12px;overflow:auto;max-height:400px"></pre>
+  </div>
+
+  <div class="card">
+    <div class="card-header">  设置</div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <label style="font-size:14px">默认每日可用时间:</label>
+      <input type="number" id="settings-daily-hours" value="5" step="0.5" min="1" max="16"
+        style="width:80px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px">
+      <span style="font-size:14px">小时</span>
+      <button class="btn btn-sm btn-primary" onclick="saveSettings()">保存设置</button>
+      <span style="font-size:12px;color:var(--text-secondary)">* 若设定了周视图则优先使用周视图</span>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- ===== Complete Task Modal ===== -->
+<div class="modal-overlay" id="complete-modal">
+  <div class="modal">
+    <h3>  完成任务</h3>
+    <p style="margin-bottom:12px;color:var(--text-secondary)" id="complete-task-name"></p>
+    <label style="font-size:13px;font-weight:600">实际耗时（小时）:</label>
+    <input type="number" id="complete-actual-hours" placeholder="请输入实际花费的小时数" step="0.5" min="0.5">
+    <p style="font-size:11px;color:var(--text-secondary);margin-top:-8px;margin-bottom:12px">
+      反馈实际耗时后，AI 将动态调整后续任务安排
+    </p>
+    <div class="btn-group">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-success" onclick="confirmComplete()"> 确认完成</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA LAYER =====
+const EMBEDDED = __TASK_DATA__;
+let appData = JSON.parse(JSON.stringify(EMBEDDED));
+let currentTab = 'dashboard';
+let completingTaskId = null;
+let selectedDeps = []; // 添加任务时选择的依赖
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  // 确保 settings 有默认值
+  if (!appData.settings) appData.settings = {};
+  if (!appData.settings.weekly_schedule) appData.settings.weekly_schedule = getDefaultWeeklySchedule();
+  if (!appData.settings.daily_available_hours) appData.settings.daily_available_hours = 5.0;
+  
+  // 为旧任务补充字段
+  appData.tasks.forEach(t => {
+    if (!t.depends_on) t.depends_on = [];
+  });
+  
+  renderAll();
+  
+  const dropZone = document.getElementById('drop-zone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) parseTextFile(file);
+  });
+  
+  document.getElementById('settings-daily-hours').value = appData.settings.daily_available_hours;
+  document.getElementById('daily-hours-input').value = appData.settings.daily_available_hours;
+});
+
+// ===== DEFAULT WEEKLY SCHEDULE =====
+function getDefaultWeeklySchedule() {
+  const days = ['周一','周二','周三','周四','周五','周六','周日'];
+  const sched = {};
+  days.forEach(d => {
+    sched[d] = {
+      available_hours: ['周六','周日'].includes(d) ? 8.0 : 5.0,
+      fixed_blocks: []
+    };
+  });
+  return sched;
+}
+
+// ===== RENDER ALL =====
+function renderAll() {
+  renderStats();
+  renderProgress();
+  renderRecommendation();
+  renderCriticalPath();
+  renderInsights();
+  renderTable();
+  renderRiskWarnings();
+  renderPlan();
+  renderGantt();
+  renderWeekly();
+}
+
+function getTasks() { return appData.tasks; }
+function getAnalysis() { return appData.analysis; }
+function getPendingTasks() { return getTasks().filter(t => t.status !== 'completed'); }
+
+// Urgency
+function getUrgency(task) {
+  if (task.status === 'completed') return 'completed';
+  const dl = new Date(task.deadline);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const delta = (dl - today) / (1000*60*60*24);
+  if (delta < 0) return 'overdue';
+  if (delta <= 2) return 'urgent';
+  return 'safe';
+}
+
+// Check if task is blocked
+function isTaskBlocked(task) {
+  if (task.status === 'completed') return false;
+  const completedIds = getTasks().filter(t => t.status === 'completed').map(t => t.id);
+  const deps = task.depends_on || [];
+  return deps.some(d => !completedIds.includes(d));
+}
+
+// ===== STATS =====
+function renderStats() {
+  const tasks = getTasks();
+  const total = tasks.length;
+  const completed = tasks.filter(t => t.status === 'completed').length;
+  const pending = total - completed;
+  let overdue = 0, urgent = 0, safe = 0, blocked = 0;
+  tasks.filter(t => t.status !== 'completed').forEach(t => {
+    const u = getUrgency(t);
+    if (u === 'overdue') overdue++;
+    else if (u === 'urgent') urgent++;
+    else safe++;
+    if (isTaskBlocked(t)) blocked++;
+  });
+  
+  const critical = getAnalysis()?.critical_path || {};
+  const criticalCount = critical.path ? critical.path.length : 0;
+
+  const container = document.getElementById('stats-grid');
+  container.innerHTML = `
+    <div class="stat-card completed">
+      <div class="stat-value">${completed}</div><div class="stat-label">  已完成</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">${pending}</div><div class="stat-label">  待完成</div>
+    </div>
+    <div class="stat-card overdue">
+      <div class="stat-value">${overdue}</div><div class="stat-label">  逾期</div>
+    </div>
+    <div class="stat-card urgent">
+      <div class="stat-value">${urgent}</div><div class="stat-label">  临期</div>
+    </div>
+    <div class="stat-card safe">
+      <div class="stat-value">${safe}</div><div class="stat-label">  充裕</div>
+    </div>
+    <div class="stat-card critical">
+      <div class="stat-value">${blocked}</div><div class="stat-label">  被阻塞</div>
+    </div>
+  `;
+}
+
+// ===== PROGRESS =====
+function renderProgress() {
+  const tasks = getTasks();
+  const total = tasks.length;
+  const completed = tasks.filter(t => t.status === 'completed').length;
+  const pct = total > 0 ? Math.round(completed / total * 100) : 0;
+  const estTotal = tasks.reduce((s, t) => s + (t.estimated_hours || 0), 0);
+  const actTotal = tasks.filter(t => t.status === 'completed').reduce((s, t) => s + (t.actual_hours || 0), 0);
+  document.getElementById('progress-content').innerHTML = `
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="progress-info">
+      <span>${completed}/${total} 已完成 (${pct}%)</span>
+      <span>预计总耗时: ${estTotal.toFixed(1)}h | 已用: ${actTotal.toFixed(1)}h</span>
+    </div>`;
+}
+
+// ===== RECOMMENDATION =====
+function renderRecommendation() {
+  const pending = getPendingTasks();
+  if (pending.length === 0) {
+    document.getElementById('rec-card').style.display = 'none';
+    return;
+  }
+  
+  // Find first unblocked non-overdue pending task
+  const completedIds = getTasks().filter(t => t.status === 'completed').map(t => t.id);
+  let rec = null;
+  
+  // 1st: unblocked, non-overdue
+  for (const t of pending) {
+    const blocked = (t.depends_on || []).some(d => !completedIds.includes(d));
+    if (!blocked && getUrgency(t) !== 'overdue') { rec = t; break; }
+  }
+  // 2nd: unblocked, overdue
+  if (!rec) {
+    for (const t of pending) {
+      const blocked = (t.depends_on || []).some(d => !completedIds.includes(d));
+      if (!blocked) { rec = t; break; }
+    }
+  }
+  // 3rd: anything
+  if (!rec) rec = pending[0];
+  
+  document.getElementById('rec-card').style.display = 'block';
+  document.getElementById('rec-name').textContent = rec.name;
+
+  const urgency = getUrgency(rec);
+  const blocked = isTaskBlocked(rec);
+  let metaHTML = `
+    <span>  截止: ${rec.deadline}</span>
+    <span>  预计: ${rec.estimated_hours}h</span>
+    <span>  难度: ${rec.difficulty}</span>`;
+  if (blocked) {
+    const unmetDeps = (rec.depends_on || []).filter(d => !completedIds.includes(d));
+    const depNames = unmetDeps.map(d => {
+      const dt = getTasks().find(t => t.id === d);
+      return dt ? dt.name : d;
+    });
+    metaHTML += `<span style="background:#ede9fe;color:#6d28d9">  被阻塞 - 等待: ${depNames.join(', ')}</span>`;
+  } else if (urgency === 'urgent') {
+    metaHTML += `<span class="rec-urgent">  临期</span>`;
+  } else if (urgency === 'overdue') {
+    metaHTML += `<span class="rec-urgent">  已逾期</span>`;
+  }
+  document.getElementById('rec-meta').innerHTML = metaHTML;
+}
+
+// ===== CRITICAL PATH =====
+function renderCriticalPath() {
+  const critical = getAnalysis()?.critical_path || {};
+  const container = document.getElementById('critical-path-card');
+  const content = document.getElementById('critical-path-content');
+  
+  if (!critical.path || critical.path.length === 0) {
+    container.style.display = 'none';
+    return;
+  }
+  
+  container.style.display = 'block';
+  let html = `<p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">
+    关键路径总耗时: <b style="color:var(--danger)">${critical.total_hours}h</b>。
+    此路径上的任务如果延期，将导致整个项目延期。</p>`;
+  
+  html += '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px">';
+  critical.path.forEach((t, i) => {
+    html += `
+      <div style="background:${t.id === (critical.path[critical.path.length-1]||{}).id ? '#fee2e2' : '#fef3c7'};
+        border:1px solid ${t.id === (critical.path[critical.path.length-1]||{}).id ? '#ef4444' : '#f59e0b'};
+        border-radius:8px;padding:8px 12px;text-align:center;max-width:160px">
+        <div style="font-size:13px;font-weight:700">${t.name}</div>
+        <div style="font-size:11px;color:var(--text-secondary)">${t.estimated_hours}h | 截止 ${t.deadline}</div>
+      </div>`;
+    if (i < critical.path.length - 1) {
+      html += '<div style="font-size:20px;color:var(--danger);font-weight:700">-></div>';
+    }
+  });
+  html += '</div>';
+  
+  content.innerHTML = html;
+}
+
+// ===== AI INSIGHTS =====
+function renderInsights() {
+  const analysis = getAnalysis();
+  const insights = analysis?.ai_insights || [];
+  const container = document.getElementById('insights-card');
+  const content = document.getElementById('insights-content');
+  if (insights.length === 0) { container.style.display = 'none'; return; }
+  container.style.display = 'block';
+  content.innerHTML = insights.map(s =>
+    `<div style="padding:8px 12px;margin-bottom:6px;background:#f0f9ff;border-left:3px solid var(--primary);border-radius:0 6px 6px 0;font-size:14px;line-height:1.6">${s}</div>`
+  ).join('');
+}
+
+// ===== TABLE =====
+function renderTable() {
+  const tasks = getTasks();
+  const tbody = document.getElementById('task-tbody');
+  const empty = document.getElementById('empty-state');
+  
+  const criticalIds = new Set((getAnalysis()?.critical_path?.path || []).map(t => t.id));
+  const completedIds = new Set(tasks.filter(t => t.status === 'completed').map(t => t.id));
+
+  if (tasks.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    document.querySelector('#task-table thead').style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  document.querySelector('#task-table thead').style.display = '';
+
+  const sorted = [...tasks].sort((a, b) => {
+    const ua = getUrgency(a), ub = getUrgency(b);
+    const order = { overdue: 0, urgent: 1, safe: 2, completed: 3 };
+    const oa = order[ua] ?? 4, ob = order[ub] ?? 4;
+    if (oa !== ob) return oa - ob;
+    return a.deadline.localeCompare(b.deadline);
+  });
+
+  tbody.innerHTML = sorted.map((t, i) => {
+    const urgency = getUrgency(t);
+    const isCompleted = t.status === 'completed';
+    const isCritical = criticalIds.has(t.id);
+    const isBlocked = isTaskBlocked(t);
+    
+    let badgeHTML = '';
+    if (isCompleted) badgeHTML = '<span class="badge badge-completed">  已完成</span>';
+    else if (isBlocked) badgeHTML = '<span class="badge badge-blocked">  被阻塞</span>';
+    else if (urgency === 'overdue') badgeHTML = '<span class="badge badge-overdue">  逾期</span>';
+    else if (urgency === 'urgent') badgeHTML = '<span class="badge badge-urgent">  临期</span>';
+    else badgeHTML = '<span class="badge badge-safe">  充裕</span>';
+    
+    if (isCritical && !isCompleted) badgeHTML += '<span class="badge badge-critical">关键路径</span>';
+
+    const diffClass = t.difficulty === '困难' ? 'difficulty-hard' : t.difficulty === '中等' ? 'difficulty-medium' : 'difficulty-easy';
+    const actualDisplay = t.actual_hours ? `${t.actual_hours}h` : '-';
+    
+    // 依赖显示
+    const deps = t.depends_on || [];
+    let depDisplay = '-';
+    if (deps.length > 0) {
+      depDisplay = deps.map(d => {
+        const dt = tasks.find(tt => tt.id === d);
+        if (dt) {
+          const done = dt.status === 'completed';
+          return `<span style="font-size:11px;color:${done?'var(--success)':'var(--text-secondary)'}">${done?'':'}'}${dt.name}</span>`;
+        }
+        return `<span style="font-size:11px">${d}</span>`;
+      }).join(', ');
+    }
+
+    const rowClass = [];
+    if (isCompleted) rowClass.push('completed-row');
+    if (isCritical && !isCompleted) rowClass.push('critical-row');
+
+    return `
+    <tr class="${rowClass.join(' ')}">
+      <td>${i + 1}</td>
+      <td class="task-name">${t.name}</td>
+      <td>${t.deadline}</td>
+      <td>${badgeHTML}</td>
+      <td>${t.estimated_hours}h</td>
+      <td class="${diffClass}">${t.difficulty}</td>
+      <td>${depDisplay}</td>
+      <td>${actualDisplay}</td>
+      <td>
+        ${!isCompleted
+          ? `<button class="btn btn-sm btn-success" onclick="openCompleteModal('${t.id}','${escapeHTML(t.name)}',${t.estimated_hours})">  完成</button>`
+          : `<span style="font-size:12px;color:var(--text-secondary)">${t.completed_at || ''}</span>`
+        }
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function escapeHTML(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+// ===== RISK WARNINGS =====
+function renderRiskWarnings() {
+  const container = document.getElementById('risk-card');
+  const content = document.getElementById('risk-content');
+  const dailyHours = appData.settings.daily_available_hours;
+  const pending = getPendingTasks().filter(t => getUrgency(t) !== 'overdue');
+  let cumulative = 0;
+  const risky = [];
+
+  pending.sort((a, b) => a.deadline.localeCompare(b.deadline));
+  pending.forEach(t => {
+    const dl = new Date(t.deadline);
+    const today = new Date(); today.setHours(0,0,0,0);
+    const daysLeft = Math.max(1, (dl - today) / (1000*60*60*24));
+    const availableTime = daysLeft * dailyHours;
+    if ((cumulative + t.estimated_hours) > availableTime) {
+      risky.push({ ...t, available: availableTime.toFixed(1), needed: (cumulative + t.estimated_hours).toFixed(1) });
+    }
+    cumulative += t.estimated_hours;
+  });
+
+  const overdueList = getPendingTasks().filter(t => getUrgency(t) === 'overdue');
+
+  if (risky.length === 0 && overdueList.length === 0) {
+    container.style.display = 'none';
+    return;
+  }
+
+  container.style.display = 'block';
+  let html = '';
+
+  if (overdueList.length > 0) {
+    html += `<p style="font-weight:700;color:var(--danger);margin-bottom:8px">  逾期任务 (${overdueList.length}):</p>`;
+    overdueList.forEach(t => {
+      const dl = new Date(t.deadline);
+      const today = new Date(); today.setHours(0,0,0,0);
+      const daysOverdue = Math.floor((today - dl) / (1000*60*60*24));
+      html += `<p style="margin-left:12px;font-size:13px;margin-bottom:4px">  <b>${t.name}</b> — 截止 ${t.deadline}，已逾期 ${daysOverdue} 天 | ${t.estimated_hours}h | ${t.difficulty}</p>`;
+    });
+  }
+
+  if (risky.length > 0) {
+    html += `<p style="font-weight:700;color:var(--danger);margin-bottom:8px;margin-top:12px">  按当前进度可能无法完成 (${risky.length}):</p>`;
+    risky.forEach(t => {
+      html += `<p style="margin-left:12px;font-size:13px;margin-bottom:4px">
+         <b>${t.name}</b> — 截止 ${t.deadline}，剩余可用 ${t.available}h，需要累计 ${t.needed}h | 建议: 提高优先级或拆分任务
+      </p>`;
+    });
+  }
+
+  content.innerHTML = html;
+}
+
+// ===== PLAN =====
+function renderPlan() {
+  const dailyHours = parseFloat(document.getElementById('daily-hours-input').value) || appData.settings.daily_available_hours;
+  const pending = getPendingTasks().filter(t => getUrgency(t) !== 'overdue');
+  const sorted = [...pending].sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const completedIds = new Set(getTasks().filter(t => t.status === 'completed').map(t => t.id));
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const weekdays = ['周日','周一','周二','周三','周四','周五','周六'];
+  const weekdayCn = ['周日','周一','周二','周三','周四','周五','周六'];
+  let html = '';
+  let idx = 0;
+
+  function getHoursForDay(date) {
+    const wd = weekdayCn[date.getDay()];
+    const weekly = appData.settings.weekly_schedule || {};
+    if (weekly[wd]) {
+      let avail = weekly[wd].available_hours || dailyHours;
+      const blocks = weekly[wd].fixed_blocks || [];
+      const blocked = blocks.reduce((s, b) => s + (b.hours || 0), 0);
+      return Math.max(0, avail - blocked);
+    }
+    return dailyHours;
+  }
+
+  for (let d = 0; d < 7; d++) {
+    const day = new Date(today);
+    day.setDate(day.getDate() + d);
+    const dateStr = day.toISOString().slice(0, 10);
+    const isToday = d === 0;
+    const availH = getHoursForDay(day);
+
+    let dayTasks = [];
+    let remaining = availH;
+    while (idx < sorted.length && remaining > 0) {
+      const t = sorted[idx];
+      const blocked = (t.depends_on || []).some(dep => !completedIds.has(dep));
+      if (blocked) { idx++; continue; }
+      const dl = new Date(t.deadline);
+      if (dl < day) { idx++; continue; }
+      if (t.estimated_hours <= remaining) {
+        dayTasks.push(t);
+        remaining -= t.estimated_hours;
+        idx++;
+      } else {
+        break;
+      }
+    }
+
+    const label = isToday ? '今天' : (d === 1 ? '明天' : `D+${d}`);
+    
+    // 固定时间段
+    const wd = weekdayCn[day.getDay()];
+    const weekly = appData.settings.weekly_schedule || {};
+    const blocks = (weekly[wd] && weekly[wd].fixed_blocks) ? weekly[wd].fixed_blocks : [];
+    let blocksHTML = '';
+    if (blocks.length > 0) {
+      blocksHTML = blocks.map(b => 
+        `<span class="plan-block">  ${b.name || '占用'} ${b.start || ''}-${b.end || ''} (${b.hours || 0}h)</span>`
+      ).join('');
+    }
+
+    html += `<div class="plan-day ${isToday ? 'today' : ''}">
+      <span class="plan-date">${dateStr} ${weekdays[day.getDay()]} </span>
+      <span class="plan-label">${label}</span>
+      <span class="plan-hours"> | 可用: ${availH.toFixed(1)}h | 计划: ${(availH - remaining).toFixed(1)}h / 空闲: ${remaining.toFixed(1)}h</span>
+      ${blocksHTML}`;
+    if (dayTasks.length === 0) {
+      html += `<div class="plan-task">暂无安排，可以休息或做逾期任务</div>`;
+    } else {
+      dayTasks.forEach(t => {
+        html += `<div class="plan-task">  ${t.name} — ${t.estimated_hours}h, ${t.difficulty}</div>`;
+      });
+    }
+    html += `</div>`;
+  }
+
+  const overdue = getPendingTasks().filter(t => getUrgency(t) === 'overdue');
+  if (overdue.length > 0) {
+    html += `<div style="margin-top:16px;padding:12px;background:var(--danger-light);border-radius:8px">
+      <b style="color:#b91c1c">  逾期任务提醒:</b>`;
+    overdue.forEach(t => {
+      html += `<div style="font-size:13px;margin-top:4px;color:#b91c1c">  ${t.name} (${t.estimated_hours}h)</div>`;
+    });
+    html += `</div>`;
+  }
+
+  document.getElementById('plan-content').innerHTML = html;
+}
+
+function updatePlan() {
+  const val = parseFloat(document.getElementById('daily-hours-input').value);
+  if (val > 0) {
+    appData.settings.daily_available_hours = val;
+    document.getElementById('settings-daily-hours').value = val;
+    renderPlan();
+    renderRiskWarnings();
+  }
+}
+
+// ===== GANTT CHART =====
+function renderGantt() {
+  const container = document.getElementById('gantt-container');
+  const tasks = getTasks();
+  const pending = tasks.filter(t => t.status !== 'completed');
+  
+  if (pending.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="emoji"></div><p>所有任务已完成，无需甘特图</p></div>';
+    return;
+  }
+  
+  const criticalIds = new Set((getAnalysis()?.critical_path?.path || []).map(t => t.id));
+  const today = new Date(); today.setHours(0,0,0,0);
+  
+  // Simulate scheduling
+  const sorted = [...pending].sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const completedIds = new Set(tasks.filter(t => t.status === 'completed').map(t => t.id));
+  
+  function getHoursForDay(date) {
+    const weekdayCn = ['周日','周一','周二','周三','周四','周五','周六'];
+    const wd = weekdayCn[date.getDay()];
+    const weekly = appData.settings.weekly_schedule || {};
+    const dh = appData.settings.daily_available_hours || 5;
+    if (weekly[wd]) {
+      let avail = weekly[wd].available_hours || dh;
+      const blocks = weekly[wd].fixed_blocks || [];
+      const blocked = blocks.reduce((s, b) => s + (b.hours || 0), 0);
+      return Math.max(0.1, avail - blocked);
+    }
+    return dh;
+  }
+  
+  // Assign start/end dates
+  let currentDay = new Date(today);
+  let remainingToday = getHoursForDay(currentDay);
+  const ganttTasks = [];
+  
+  sorted.forEach(t => {
+    const hours = t.estimated_hours || 0;
+    const startDay = new Date(currentDay);
+    let simDay = new Date(currentDay);
+    let simRem = remainingToday;
+    let daysElapsed = 0;
+    let hrsLeft = hours;
+    
+    while (hrsLeft > 0) {
+      if (hrsLeft <= simRem) {
+        simRem -= hrsLeft;
+        hrsLeft = 0;
+      } else {
+        hrsLeft -= simRem;
+        daysElapsed++;
+        simDay = new Date(today);
+        simDay.setDate(simDay.getDate() + (currentDay - today) / 86400000 + daysElapsed);
+        simRem = getHoursForDay(simDay);
+      }
+    }
+    
+    const endDay = new Date(simDay);
+    remainingToday = simRem;
+    currentDay = new Date(simDay);
+    
+    const urgency = getUrgency(t);
+    const isCritical = criticalIds.has(t.id);
+    let color = '#3b82f6';
+    if (urgency === 'overdue' || isCritical) color = '#ef4444';
+    else if (urgency === 'urgent') color = '#f59e0b';
+    
+    ganttTasks.push({
+      id: t.id,
+      name: t.name,
+      startDay,
+      endDay,
+      startOffset: (startDay - today) / 86400000,
+      duration: Math.max(0.5, (endDay - startDay) / 86400000 + 0.3),
+      color,
+      isCritical,
+      dependsOn: (t.depends_on || []).filter(d => !completedIds.has(d)),
+      difficulty: t.difficulty,
+    });
+  });
+  
+  if (ganttTasks.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="emoji"></div><p>无法生成甘特图</p></div>';
+    return;
+  }
+  
+  const maxOffset = Math.max(...ganttTasks.map(t => t.startOffset + t.duration));
+  const totalDays = Math.max(Math.ceil(maxOffset) + 1, 7);
+  
+  // SVG dimensions
+  const leftMargin = 180;
+  const topMargin = 30;
+  const rowHeight = 36;
+  const dayWidth = 80;
+  const svgWidth = leftMargin + totalDays * dayWidth + 40;
+  const svgHeight = topMargin + ganttTasks.length * rowHeight + 20;
+  const barHeight = 20;
+  
+  // Build SVG
+  let svg = `<svg class="gantt-svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}" xmlns="http://www.w3.org/2000/svg">`;
+  
+  // Background
+  svg += `<rect width="${svgWidth}" height="${svgHeight}" fill="white"/>`;
+  
+  // Title
+  svg += `<text x="${leftMargin}" y="20" font-size="14" font-weight="700" fill="#1e293b">任务甘特图 (今日起 ${totalDays} 天)</text>`;
+  
+  // Date headers
+  for (let d = 0; d < totalDays; d++) {
+    const date = new Date(today);
+    date.setDate(date.getDate() + d);
+    const dateStr = `${date.getMonth()+1}/${date.getDate()}`;
+    const x = leftMargin + d * dayWidth;
+    const isToday = d === 0;
+    // Weekend shade
+    const dayOfWeek = date.getDay();
+    if (dayOfWeek === 0 || dayOfWeek === 6) {
+      svg += `<rect x="${x}" y="${topMargin - 12}" width="${dayWidth}" height="${ganttTasks.length * rowHeight + 8}" fill="#f8fafc"/>`;
+    }
+    // Today highlight
+    if (isToday) {
+      svg += `<line x1="${x + dayWidth/2}" y1="${topMargin - 12}" x2="${x + dayWidth/2}" y2="${topMargin + ganttTasks.length * rowHeight}" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4" opacity="0.5"/>`;
+    }
+    svg += `<text x="${x + dayWidth/2}" y="${topMargin - 2}" font-size="11" fill="${isToday ? '#3b82f6' : '#64748b'}" text-anchor="middle" font-weight="${isToday ? 700 : 400}">${dateStr}</text>`;
+  }
+  
+  // Task rows
+  ganttTasks.forEach((gt, i) => {
+    const y = topMargin + i * rowHeight;
+    
+    // Task name (left side)
+    const nameDisplay = gt.name.length > 14 ? gt.name.slice(0, 13) + '..' : gt.name;
+    svg += `<text x="${leftMargin - 8}" y="${y + rowHeight/2 + 4}" font-size="12" fill="#1e293b" text-anchor="end">${escapeHTML(nameDisplay)}</text>`;
+    
+    // Bar
+    const barX = leftMargin + gt.startOffset * dayWidth;
+    const barW = Math.max(dayWidth * 0.2, gt.duration * dayWidth);
+    const barY = y + (rowHeight - barHeight) / 2;
+    
+    // Bar shadow
+    svg += `<rect x="${barX}" y="${barY}" width="${barW}" height="${barHeight}" rx="4" fill="${gt.color}" opacity="0.9"/>`;
+    
+    // Critical path border
+    if (gt.isCritical) {
+      svg += `<rect x="${barX}" y="${barY}" width="${barW}" height="${barHeight}" rx="4" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="4,2"/>`;
+    }
+    
+    // Label on bar
+    if (barW > 50) {
+      svg += `<text x="${barX + barW/2}" y="${barY + barHeight/2 + 4}" font-size="10" fill="white" text-anchor="middle" font-weight="600">${gt.difficulty}</text>`;
+    }
+    
+    // Tooltip (title)
+    const tooltip = `${gt.name}\\n${gt.startDay.toISOString().slice(0,10)} - ${gt.endDay.toISOString().slice(0,10)}\\n${gt.isCritical ? '关键路径 | ' : ''}${gt.difficulty}`;
+    svg += `<title>${tooltip}</title>`;
+    
+    // Dependency arrows (draw from predecessor end to this task start)
+    gt.dependsOn.forEach(depId => {
+      const depIdx = ganttTasks.findIndex(dt => dt.id === depId);
+      if (depIdx >= 0) {
+        const depTask = ganttTasks[depIdx];
+        const fromX = leftMargin + (depTask.startOffset + depTask.duration) * dayWidth;
+        const fromY = topMargin + depIdx * rowHeight + rowHeight / 2;
+        const toX = leftMargin + gt.startOffset * dayWidth;
+        const toY = y + rowHeight / 2;
+        
+        // Arrow line (curved)
+        const midX = (fromX + toX) / 2;
+        svg += `<path d="M${fromX},${fromY} C${midX},${fromY} ${midX},${toY} ${toX - 8},${toY}" fill="none" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrowhead)"/>`;
+      }
+    });
+  });
+  
+  // Arrow marker definition
+  svg += `<defs><marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ef4444"/></marker></defs>`;
+  
+  svg += `</svg>`;
+  
+  container.innerHTML = svg;
+}
+
+// ===== WEEKLY CALENDAR =====
+function renderWeekly() {
+  const days = ['周一','周二','周三','周四','周五','周六','周日'];
+  const weekly = appData.settings.weekly_schedule || getDefaultWeeklySchedule();
+  const today = new Date();
+  const todayWeekday = days[today.getDay() === 0 ? 6 : today.getDay() - 1]; // Adjust for Mon-first
+  
+  let html = '';
+  days.forEach(day => {
+    const dayInfo = weekly[day] || { available_hours: 5.0, fixed_blocks: [] };
+    const isToday = day === todayWeekday;
+    
+    let blocksHTML = (dayInfo.fixed_blocks || []).map((b, bi) => 
+      `<div class="block-chip">
+        ${b.name || ''} ${b.start || ''}-${b.end || ''} (${b.hours || 0}h)
+        <span class="remove-block" onclick="removeBlock('${day}',${bi})">&times;</span>
+      </div>`
+    ).join('');
+    
+    html += `
+    <div class="weekly-day ${isToday ? 'today' : ''}">
+      <div class="weekly-day-name">${day} ${isToday ? '(今天)' : ''}</div>
+      <label>可用时间 (h)</label>
+      <input type="number" id="wh-${day}" value="${dayInfo.available_hours}" step="0.5" min="0" max="24" onchange="markWeeklyDirty()">
+      <div style="margin-top:8px;font-size:11px;color:var(--text-secondary)">固定时段:</div>
+      <div id="blocks-${day}">${blocksHTML}</div>
+      <div class="block-row">
+        <input type="text" id="bn-${day}" placeholder="名称" style="width:60px">
+        <input type="time" id="bs-${day}" value="08:00" style="width:55px">
+        <input type="time" id="be-${day}" value="12:00" style="width:55px">
+        <button class="btn btn-sm btn-outline" onclick="addBlock('${day}')" style="padding:4px 8px;font-size:11px">+</button>
+      </div>
+    </div>`;
+  });
+  
+  document.getElementById('weekly-grid').innerHTML = html;
+}
+
+let weeklyDirty = false;
+
+function markWeeklyDirty() { weeklyDirty = true; }
+
+function addBlock(day) {
+  const nameEl = document.getElementById(`bn-${day}`);
+  const startEl = document.getElementById(`bs-${day}`);
+  const endEl = document.getElementById(`be-${day}`);
+  
+  const name = nameEl.value.trim() || '活动';
+  const start = startEl.value;
+  const end = endEl.value;
+  
+  // Calculate hours
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  const hours = Math.max(0.5, (eh * 60 + em - sh * 60 - sm) / 60);
+  
+  const block = { name, start, end, hours: parseFloat(hours.toFixed(1)) };
+  
+  if (!appData.settings.weekly_schedule) appData.settings.weekly_schedule = getDefaultWeeklySchedule();
+  if (!appData.settings.weekly_schedule[day]) {
+    appData.settings.weekly_schedule[day] = { available_hours: 5.0, fixed_blocks: [] };
+  }
+  if (!appData.settings.weekly_schedule[day].fixed_blocks) {
+    appData.settings.weekly_schedule[day].fixed_blocks = [];
+  }
+  appData.settings.weekly_schedule[day].fixed_blocks.push(block);
+  
+  nameEl.value = '';
+  weeklyDirty = true;
+  renderWeekly();
+}
+
+function removeBlock(day, index) {
+  if (appData.settings.weekly_schedule?.[day]?.fixed_blocks) {
+    appData.settings.weekly_schedule[day].fixed_blocks.splice(index, 1);
+    weeklyDirty = true;
+    renderWeekly();
+  }
+}
+
+function saveWeeklySettings() {
+  const days = ['周一','周二','周三','周四','周五','周六','周日'];
+  if (!appData.settings.weekly_schedule) appData.settings.weekly_schedule = getDefaultWeeklySchedule();
+  
+  days.forEach(day => {
+    const hoursEl = document.getElementById(`wh-${day}`);
+    if (hoursEl) {
+      const hours = parseFloat(hoursEl.value) || 5.0;
+      appData.settings.weekly_schedule[day] = appData.settings.weekly_schedule[day] || {};
+      appData.settings.weekly_schedule[day].available_hours = hours;
+    }
+  });
+  
+  weeklyDirty = false;
+  flashMessage('  周视图设置已保存！甘特图和日程计划将使用新设置。');
+  renderPlan();
+  renderGantt();
+}
+
+function resetWeeklySettings() {
+  appData.settings.weekly_schedule = getDefaultWeeklySchedule();
+  weeklyDirty = false;
+  renderWeekly();
+  flashMessage('  已恢复默认周视图设置');
+}
+
+function applyTemplate() {
+  const daysSelect = document.getElementById('template-days').value;
+  const name = document.getElementById('template-name').value.trim() || '固定活动';
+  const start = document.getElementById('template-start').value;
+  const end = document.getElementById('template-end').value;
+  
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  const hours = Math.max(0.5, (eh * 60 + em - sh * 60 - sm) / 60);
+  
+  const allDays = ['周一','周二','周三','周四','周五','周六','周日'];
+  let targetDays = [];
+  
+  if (daysSelect === 'all-weekdays') targetDays = ['周一','周二','周三','周四','周五'];
+  else if (daysSelect === 'all') targetDays = [...allDays];
+  else targetDays = [daysSelect];
+  
+  if (!appData.settings.weekly_schedule) appData.settings.weekly_schedule = getDefaultWeeklySchedule();
+  
+  targetDays.forEach(day => {
+    if (!appData.settings.weekly_schedule[day]) {
+      appData.settings.weekly_schedule[day] = { available_hours: 5.0, fixed_blocks: [] };
+    }
+    if (!appData.settings.weekly_schedule[day].fixed_blocks) {
+      appData.settings.weekly_schedule[day].fixed_blocks = [];
+    }
+    appData.settings.weekly_schedule[day].fixed_blocks.push({
+      name, start, end, hours: parseFloat(hours.toFixed(1))
+    });
+  });
+  
+  weeklyDirty = true;
+  renderWeekly();
+  flashMessage(`  已为 ${targetDays.length} 天添加模板: ${name}`);
+}
+
+// ===== ADD TASK (with dependencies) =====
+function toggleDepDropdown() {
+  const dropdown = document.getElementById('dep-dropdown');
+  const isOpen = dropdown.classList.contains('open');
+  
+  if (isOpen) {
+    dropdown.classList.remove('open');
+    return;
+  }
+  
+  // Build options - only show pending tasks
+  const pending = getPendingTasks();
+  if (pending.length === 0) {
+    flashMessage('暂无待完成的任务可作为依赖');
+    return;
+  }
+  
+  dropdown.innerHTML = pending.map(t => {
+    const selected = selectedDeps.includes(t.id);
+    return `<div class="dep-option ${selected ? 'selected' : ''}" onclick="toggleDep('${t.id}', this)">
+      <input type="checkbox" ${selected ? 'checked' : ''} style="pointer-events:none">
+      <span>${t.name}</span>
+      <span style="font-size:10px;color:var(--text-secondary);margin-left:auto">${t.deadline}</span>
+    </div>`;
+  }).join('');
+  
+  dropdown.classList.add('open');
+  
+  // Close on outside click
+  setTimeout(() => {
+    document.addEventListener('click', function closeDep(e) {
+      if (!e.target.closest('.dep-select-container')) {
+        dropdown.classList.remove('open');
+        document.removeEventListener('click', closeDep);
+      }
+    });
+  }, 100);
+}
+
+function toggleDep(taskId, el) {
+  const idx = selectedDeps.indexOf(taskId);
+  if (idx >= 0) {
+    selectedDeps.splice(idx, 1);
+    el.classList.remove('selected');
+    el.querySelector('input').checked = false;
+  } else {
+    selectedDeps.push(taskId);
+    el.classList.add('selected');
+    el.querySelector('input').checked = true;
+  }
+  updateDepTagsDisplay();
+}
+
+function updateDepTagsDisplay() {
+  const tasks = getTasks();
+  const tagsDiv = document.getElementById('dep-tags-display');
+  if (selectedDeps.length === 0) {
+    tagsDiv.innerHTML = '';
+    return;
+  }
+  
+  tagsDiv.innerHTML = selectedDeps.map(did => {
+    const t = tasks.find(tt => tt.id === did);
+    const name = t ? t.name : did;
+    return `<span class="dep-tag">${name} <span class="remove-dep" onclick="removeDep('${did}')">&times;</span></span>`;
+  }).join('');
+}
+
+function removeDep(taskId) {
+  selectedDeps = selectedDeps.filter(d => d !== taskId);
+  updateDepTagsDisplay();
+}
+
+function addTask() {
+  const name = document.getElementById('input-name').value.trim();
+  const deadline = document.getElementById('input-deadline').value;
+  const hours = parseFloat(document.getElementById('input-hours').value);
+  const difficulty = document.getElementById('input-difficulty').value;
+
+  if (!name) { alert('请输入任务名称'); return; }
+  if (!deadline) { alert('请选择截止日期'); return; }
+  if (!hours || hours <= 0) { alert('请输入有效的预计耗时'); return; }
+
+  const task = {
+    id: 't' + Date.now().toString(36),
+    name,
+    deadline,
+    estimated_hours: hours,
+    difficulty,
+    status: 'pending',
+    actual_hours: null,
+    created_at: new Date().toISOString().slice(0, 10),
+    completed_at: null,
+    depends_on: [...selectedDeps],
+  };
+
+  appData.tasks.push(task);
+  selectedDeps = [];
+  updateDepTagsDisplay();
+  document.getElementById('dep-dropdown').classList.remove('open');
+  renderAll();
+
+  document.getElementById('input-name').value = '';
+  document.getElementById('input-deadline').value = '';
+  document.getElementById('input-hours').value = '';
+
+  flashMessage('  任务已添加: ' + name);
+}
+
+// ===== FILE IMPORT =====
+function handleFileImport(event) {
+  const file = event.target.files[0];
+  if (file) parseTextFile(file);
+  event.target.value = '';
+}
+
+async function parseTextFile(file) {
+  const text = await file.text();
+  const lines = text.split('\n').filter(l => l.trim());
+  const result = document.getElementById('file-parse-result');
+
+  let parsed = 0;
+  const newTasks = [];
+
+  for (const line of lines) {
+    const parts = line.split(/[,，\t]+/).map(p => p.trim());
+    let name = parts[0] || line;
+    let deadline = '';
+    let hours = 0;
+    let difficulty = '中等';
+    let depends_on = [];
+
+    // Extract dependency
+    const depMatch = line.match(/依赖[:：]\s*(\S+)/);
+    if (depMatch) {
+      const depRef = depMatch[1].trim().rstrip(',，;；');
+      // Try to match existing task by name
+      const existing = appData.tasks.find(t => t.name === depRef || t.id === depRef);
+      if (existing) depends_on.push(existing.id);
+      name = name.replace(depMatch[0], '').trim();
+    }
+
+    const dateMatch = line.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})|(\d{1,2}月\d{1,2}[日号])|(下周[一二三四五六日天])|(本周[一二三四五六日天])|(明天)|(后天)|(\d+天后)/);
+    if (dateMatch) {
+      deadline = parseDateFromText(dateMatch[0]);
+      name = name.replace(dateMatch[0], '').replace(/截止|ddl|deadline/gi, '').trim();
+    }
+
+    const hoursMatch = line.match(/(\d+(?:\.\d+)?)\s*(?:小时|h|H)/);
+    if (hoursMatch) {
+      hours = parseFloat(hoursMatch[1]);
+      name = name.replace(hoursMatch[0], '').trim();
+    }
+
+    const diffMatch = line.match(/(简单|中等|困难|容易|一般|高难度|难)/);
+    if (diffMatch) {
+      const d = diffMatch[1];
+      difficulty = d === '容易' || d === '简单' ? '简单' : d === '难' || d === '高难度' ? '困难' : '中等';
+      name = name.replace(diffMatch[0], '').trim();
+    }
+
+    name = name.replace(/^[,，\s]+|[,，\s]+$/g, '').replace(/[，,。；;：:\s]+$/, '');
+
+    if (deadline && hours > 0) {
+      newTasks.push({
+        id: 't' + Date.now().toString(36) + parsed,
+        name: name || line.trim(),
+        deadline,
+        estimated_hours: hours,
+        difficulty,
+        status: 'pending',
+        actual_hours: null,
+        created_at: new Date().toISOString().slice(0, 10),
+        completed_at: null,
+        depends_on,
+      });
+      parsed++;
+    }
+  }
+
+  if (parsed > 0) {
+    appData.tasks.push(...newTasks);
+    renderAll();
+    result.innerHTML = `<div style="color:#166534;background:#dcfce7;padding:12px;border-radius:8px">  成功解析并导入 ${parsed} 个任务</div>`;
+  } else {
+    result.innerHTML = `<div style="color:#b91c1c;background:#fecaca;padding:12px;border-radius:8px">  未能解析出有效任务。请确保每行包含日期和预计耗时信息。<br>格式示例: 数学作业, 2026-07-20, 3小时, 困难, 依赖:前置任务名</div>`;
+  }
+}
+
+function parseDateFromText(text) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  let m = text.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m = text.match(/(\d{1,2})月(\d{1,2})[日号]/);
+  if (m) return `${today.getFullYear()}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+  const ndMap = {一:1,二:2,三:3,四:4,五:5,六:6,日:0,天:0};
+  m = text.match(/下周([一二三四五六日天])/);
+  if (m) {
+    const target = ndMap[m[1]];
+    const todayDay = today.getDay();
+    const delta = (target - todayDay + 7) % 7;
+    const d = new Date(today); d.setDate(d.getDate() + delta + 7);
+    return d.toISOString().slice(0,10);
+  }
+  m = text.match(/本周([一二三四五六日天])/);
+  if (m) {
+    const target = ndMap[m[1]];
+    const todayDay = today.getDay();
+    const delta = (target - todayDay + 7) % 7;
+    const d = new Date(today); d.setDate(d.getDate() + delta);
+    return d.toISOString().slice(0,10);
+  }
+  if (/明天/.test(text)) {
+    const d = new Date(today); d.setDate(d.getDate()+1); return d.toISOString().slice(0,10);
+  }
+  if (/后天/.test(text)) {
+    const d = new Date(today); d.setDate(d.getDate()+2); return d.toISOString().slice(0,10);
+  }
+  m = text.match(/(\d+)天后/);
+  if (m) {
+    const d = new Date(today); d.setDate(d.getDate()+parseInt(m[1])); return d.toISOString().slice(0,10);
+  }
+  return today.toISOString().slice(0,10);
+}
+
+// ===== COMPLETE TASK =====
+function openCompleteModal(taskId, taskName, estimatedHours) {
+  completingTaskId = taskId;
+  document.getElementById('complete-task-name').textContent = `任务: ${taskName}`;
+  document.getElementById('complete-actual-hours').value = estimatedHours;
+  document.getElementById('complete-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('complete-modal').classList.remove('open');
+  completingTaskId = null;
+}
+
+function confirmComplete() {
+  const actualHours = parseFloat(document.getElementById('complete-actual-hours').value);
+  if (!actualHours || actualHours <= 0) { alert('请输入有效的实际耗时'); return; }
+
+  const task = appData.tasks.find(t => t.id === completingTaskId);
+  if (task) {
+    task.status = 'completed';
+    task.actual_hours = actualHours;
+    task.completed_at = new Date().toISOString().slice(0, 10);
+  }
+
+  closeModal();
+  renderAll();
+  flashMessage(`  任务已完成！实际耗时 ${actualHours}h，AI 已动态调整后续安排。`);
+}
+
+// ===== EXPORT =====
+function exportJSON() {
+  const data = { tasks: appData.tasks, settings: appData.settings };
+  download(JSON.stringify(data, null, 2), 'tasks.json', 'application/json');
+}
+
+function exportCSV() {
+  let csv = '\uFEFF任务名称,截止日期,预计耗时(小时),难度,状态,实际耗时(小时),创建日期,完成日期,依赖任务\n';
+  appData.tasks.forEach(t => {
+    const deps = (t.depends_on || []).join(';');
+    csv += `${t.name},${t.deadline},${t.estimated_hours},${t.difficulty},${t.status},${t.actual_hours || ''},${t.created_at || ''},${t.completed_at || ''},${deps}\n`;
+  });
+  download(csv, 'tasks_backup.csv', 'text/csv');
+}
+
+function exportICS() {
+  // Generate simple .ics file
+  let ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//AI Task Manager//WorkBuddy//CN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'X-WR-CALNAME:AI任务管理器 - 任务日程',
+    'X-WR-TIMEZONE:Asia/Shanghai',
+  ];
+  
+  const tasks = getTasks();
+  tasks.filter(t => t.status !== 'completed').forEach(t => {
+    if (t.deadline) {
+      const dt = t.deadline.replace(/-/g, '');
+      const uid = `task-${t.id}@ai-task-manager`;
+      const summary = t.name.replace(/,/g, '\\,').replace(/;/g, '\\;');
+      const descParts = [
+        `预计耗时: ${t.estimated_hours}h`,
+        `难度: ${t.difficulty}`,
+      ];
+      const deps = t.depends_on || [];
+      if (deps.length > 0) {
+        const depNames = deps.map(d => {
+          const dt = tasks.find(tt => tt.id === d);
+          return dt ? dt.name : d;
+        });
+        descParts.push(`依赖: ${depNames.join(', ')}`);
+      }
+      const description = descParts.join('\\n');
+      
+      ics.push(
+        'BEGIN:VEVENT',
+        `UID:${uid}`,
+        `DTSTART;VALUE=DATE:${dt}`,
+        `DTEND;VALUE=DATE:${dt}`,
+        `SUMMARY:${summary} [AI任务]`,
+        `DESCRIPTION:${description}`,
+        'CATEGORIES:AI任务',
+        'END:VEVENT'
+      );
+    }
+  });
+  
+  ics.push('END:VCALENDAR');
+  const content = ics.join('\r\n');
+  download(content, 'task_calendar.ics', 'text/calendar');
+  flashMessage('  日历文件已导出，可导入 Google Calendar / Outlook / 手机日历');
+}
+
+function showJSONPreview() {
+  const pre = document.getElementById('json-preview');
+  if (pre.style.display === 'none') {
+    pre.style.display = 'block';
+    pre.textContent = JSON.stringify({ tasks: appData.tasks, settings: appData.settings }, null, 2);
+  } else {
+    pre.style.display = 'none';
+  }
+}
+
+function download(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ===== SETTINGS =====
+function saveSettings() {
+  const hours = parseFloat(document.getElementById('settings-daily-hours').value);
+  if (hours > 0) {
+    appData.settings.daily_available_hours = hours;
+    document.getElementById('daily-hours-input').value = hours;
+    flashMessage('  设置已保存');
+    renderRiskWarnings();
+    renderPlan();
+  }
+}
+
+// ===== TABS =====
+function switchTab(name) {
+  currentTab = name;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  
+  const tabMap = {dashboard:1, gantt:2, add:3, plan:4, weekly:5, export:6};
+  const idx = tabMap[name] || 1;
+  document.querySelector(`.tab:nth-child(${idx})`).classList.add('active');
+  document.getElementById(`tab-${name}`).classList.add('active');
+  
+  if (name === 'plan') renderPlan();
+  if (name === 'gantt') renderGantt();
+  if (name === 'weekly') renderWeekly();
+  if (name === 'add') document.getElementById('dep-tags-display').innerHTML = updateDepTagsDisplay() || '';
+}
+
+// ===== FLASH MESSAGE =====
+function flashMessage(msg) {
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;top:20px;right:20px;background:#1e293b;color:white;padding:12px 20px;border-radius:8px;font-size:14px;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,0.2);animation:fadeIn 0.3s ease';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 2500);
+}
+</script>
+
+<style>
+@keyframes fadeIn { from { opacity:0;transform:translateY(-10px); } to { opacity:1;transform:translateY(0); } }
+</style>
+</body>
+</html>
